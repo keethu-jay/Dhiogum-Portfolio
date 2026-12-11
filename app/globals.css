@@ -1,26 +1,144 @@
 @import "tailwindcss";
 
+/* Site colors and the two font families. Tailwind reads the names below. */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #000000;
+  --foreground: #faf7f2;
+  --muted: #e67c14;
+  --line: #faf7f2;
+  --accent: #a8380f;
+  --accent-foreground: #faf7f2;
+  --card: #000000;
+  --ink: #150c0c;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --font-sans: var(--font-space-grotesk);
+  --font-display: var(--font-clash-display);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  font-size: 112.5%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-space-grotesk), sans-serif;
+  font-weight: 500;
+}
+
+a {
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.18em;
+}
+
+.site-menu-panel {
+  transform: translateY(-120%);
+  transition: transform 280ms ease;
+}
+
+.site-menu-panel[data-open="true"] {
+  transform: translateY(0);
+}
+
+@media (min-width: 640px) {
+  .site-menu-panel {
+    transform: translateX(100%);
+  }
+
+  .site-menu-panel[data-open="true"] {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-menu-panel {
+    transition: none;
+  }
+}
+
+/* Phone preview uses the top menu even when the computer window is wide. */
+.site-shell-phone .site-menu-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  bottom: auto;
+  left: 0;
+  width: auto;
+  max-height: calc(100svh - 8rem);
+  transform: translateY(-120%);
+  justify-content: flex-start;
+}
+
+.site-shell-phone .site-menu-panel[data-open="true"] {
+  transform: translateY(0);
+}
+
+.reel-scroll-hint {
+  color: #faf7f2;
+  font-size: 2.75rem;
+  line-height: 1;
+  opacity: 0.4;
+  text-shadow: 0 0 16px #000;
+}
+
+.reel-scroll-hint-left {
+  animation: reel-nudge-left 1.5s ease-in-out infinite;
+}
+
+.reel-scroll-hint-right {
+  animation: reel-nudge-right 1.5s ease-in-out infinite;
+}
+
+@keyframes reel-nudge-left {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-10px);
+  }
+}
+
+@keyframes reel-nudge-right {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-scroll-hint-left,
+  .reel-scroll-hint-right {
+    animation: none;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-clash-display), sans-serif;
+  text-wrap: balance;
+}
+
+h1 {
+  font-weight: 700;
+}
+
+h2,
+h3 {
+  font-weight: 600;
 }
