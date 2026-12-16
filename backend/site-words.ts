@@ -25,6 +25,8 @@ export type SiteCopy = {
   inquiryPictures: string;
   inquiryPicturesNote: string;
   inquirySubmit: string;
+  inquirySent: string;
+  inquiryFailed: string;
 };
 
 /** Fields that are a single phrase, safe for the shared text editor. */
@@ -56,6 +58,8 @@ export const defaultSiteCopy: SiteCopy = {
   inquiryPictures: "Pictures",
   inquiryPicturesNote: "Up to 3 pictures, each smaller than 2 MB.",
   inquirySubmit: "Submit",
+  inquirySent: "Sent.",
+  inquiryFailed: "The message could not be sent.",
 };
 
 function words(value: unknown, fallback: string, max: number) {
@@ -111,5 +115,7 @@ export function readCopy(value: unknown): SiteCopy {
     inquiryPictures: words(item.inquiryPictures, defaultSiteCopy.inquiryPictures, 40),
     inquiryPicturesNote: words(item.inquiryPicturesNote, defaultSiteCopy.inquiryPicturesNote, 120),
     inquirySubmit: words(item.inquirySubmit, defaultSiteCopy.inquirySubmit, 40),
+    inquirySent: words(item.inquirySent, defaultSiteCopy.inquirySent, 80),
+    inquiryFailed: words(item.inquiryFailed, defaultSiteCopy.inquiryFailed, 120),
   };
 }

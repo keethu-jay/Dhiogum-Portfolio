@@ -161,6 +161,7 @@ export async function PATCH(request: Request) {
     album?: unknown;
     homeFocalId?: unknown;
     orders?: unknown;
+    thesisFrame?: unknown;
   } | null;
 
   if (!body) {
@@ -168,6 +169,28 @@ export async function PATCH(request: Request) {
   }
 
   const works = await loadCatalog();
+
+  if (body.thesisFrame) {
+    const parsed = readAlbum(body.thesisFrame);
+    if (!parsed?.frame && !parsed?.border) {
+      return NextResponse.json({ error: "That picture could not be updated." }, { status: 400 });
+    }
+    const next = works.map((item) => {
+      if (item.group !== "thesis") return item;
+      return {
+        ...item,
+        album: {
+          crop: item.album?.crop ?? { x: 0.5, y: 0.5, zoom: 1 },
+          frame: parsed?.frame ?? item.album?.frame ?? { width: item.width, height: item.height },
+          border: parsed?.border ?? item.album?.border ?? { color: "#C9864A", width: 3 },
+        },
+      };
+    });
+    const stored = await saveCatalog(next);
+    if (stored) return NextResponse.json({ error: stored }, { status: 500 });
+    refresh();
+    return NextResponse.json({ works: next });
+  }
 
   if (typeof body.homeFocalId === "string") {
     if (!works.some((item) => item.id === body.homeFocalId)) {

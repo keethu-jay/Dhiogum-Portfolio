@@ -108,7 +108,12 @@ export function ContactCard({ className = "" }: { className?: string }) {
       className={`relative flex w-full flex-col border-[3px] border-[#150C0C] bg-[#C9864A] p-4 text-[#150C0C] ${className}`}
       style={
         box
-          ? { width: box.width, height: box.height, maxWidth: box.width, outline: selected ? "2px solid #faf7f2" : undefined }
+          ? {
+              width: `min(100%, ${box.width}px)`,
+              height: box.height,
+              maxWidth: "100%",
+              outline: selected ? "2px solid #faf7f2" : undefined,
+            }
           : selected
             ? { outline: "2px solid #faf7f2" }
             : undefined

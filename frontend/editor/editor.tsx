@@ -481,7 +481,7 @@ export function Editor({
             {side(
               <>
                 {path === "/portfolio" ? <AlbumArrange /> : null}
-                <AlbumSideMenu />
+                <AlbumSideMenu shared={path === "/portfolio/thesis"} />
               </>,
             )}
           </div>

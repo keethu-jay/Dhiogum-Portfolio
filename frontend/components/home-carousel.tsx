@@ -49,6 +49,7 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
   const [list, setList] = useState<CatalogWork[]>(works ?? []);
   const [hover, setHover] = useState<FlexCarouselHover | null>(null);
   const hideTimer = useRef<number | null>(null);
+  const overMenu = useRef(false);
 
   useEffect(() => {
     if (editing || works) {
@@ -107,12 +108,22 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
 
   function showHover(hit: FlexCarouselHover | null) {
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    // Moving onto the menu makes the reel report "no hover" a frame later. Ignore that while the pointer is on the menu, and don't slide the menu out from under the pointer.
+    if (overMenu.current) return;
     if (hit) {
       setHover(hit);
       return;
     }
 
-    hideTimer.current = window.setTimeout(() => setHover(null), 280);
+    hideTimer.current = window.setTimeout(() => {
+      if (!overMenu.current) setHover(null);
+    }, 280);
+  }
+
+  function holdMenu(holding: boolean) {
+    overMenu.current = holding;
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    if (!holding) showHover(null);
   }
 
   const hovered = hover ? shown[hover.index] : null;
@@ -184,10 +195,14 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
           <div
             className="absolute z-30"
             style={{ left: hover.x0, top: Math.max(8, hover.y0 + 8) }}
-            onMouseEnter={() => {
-              if (hideTimer.current) window.clearTimeout(hideTimer.current);
+            onMouseEnter={() => holdMenu(true)}
+            onMouseLeave={() => holdMenu(false)}
+            onFocus={() => holdMenu(true)}
+            onBlur={(event) => {
+              const next = event.relatedTarget;
+              if (next instanceof Node && event.currentTarget.contains(next)) return;
+              holdMenu(false);
             }}
-            onMouseLeave={() => showHover(null)}
           >
             <ReelActions
               layout="icons"
@@ -198,7 +213,7 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
             />
           </div>
         ) : null}
-        <ScrollHint />
+        {items.length > 0 ? <ScrollHint /> : null}
       </div>
     </section>
   );

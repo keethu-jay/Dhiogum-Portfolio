@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { MasonryPhotoAlbum, type Photo } from "react-photo-album";
 import "react-photo-album/masonry.css";
 import { portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
@@ -56,11 +56,11 @@ function PositionField({ value, max, onCommit }: { value: number; max: number; o
       onFocus={() => {
         focused.current = true;
       }}
-      onChange={(event) => {
-        const raw = event.target.value;
-        setText(raw);
-        const n = Number(raw);
-        if (raw.trim() !== "" && Number.isFinite(n) && n >= 1 && n <= max) onCommit(Math.round(n));
+      onChange={(event) => setText(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        event.currentTarget.blur();
       }}
       onBlur={() => {
         focused.current = false;
@@ -75,6 +75,23 @@ function PositionField({ value, max, onCommit }: { value: number; max: number; o
       }}
     />
   );
+}
+
+/** Public pictures are links, so the frame has to live on the link as well as the plain wrapper. */
+function frameProps(props: { className?: string; style?: CSSProperties }, photo: AlbumPhoto) {
+  return {
+    className: `${props.className ?? ""} group`,
+    style: {
+      ...props.style,
+      display: "block",
+      position: "relative" as const,
+      overflow: "hidden" as const,
+      boxSizing: "border-box" as const,
+      width: "100%",
+      aspectRatio: "var(--react-photo-album--photo-width) / var(--react-photo-album--photo-height)",
+      border: `${photo.borderWidth}px solid ${photo.borderColor}`,
+    },
+  };
 }
 
 function toPhotos(works: CatalogWork[], editing: boolean): AlbumPhoto[] {
@@ -239,6 +256,18 @@ export function PortfolioAlbum({
     }, 400);
   }
 
+  function move(id: string, ontoId: string) {
+    const ordered = portfolioOrder(listRef.current);
+    const from = ordered.findIndex((item) => item.id === id);
+    const to = ordered.findIndex((item) => item.id === ontoId);
+    if (from < 0 || to < 0 || from === to) return;
+    const next = ordered.slice();
+    const [item] = next.splice(from, 1);
+    if (!item) return;
+    next.splice(to, 0, item);
+    edit?.reorder(next);
+  }
+
   function place(id: string, position: number) {
     const ordered = portfolioOrder(list);
     const from = ordered.findIndex((item) => item.id === id);
@@ -275,20 +304,8 @@ export function PortfolioAlbum({
           defaultContainerWidth={840}
           sizes={{ size: "70vw" }}
           render={{
-            link: (props) => <Link {...props} />,
-            wrapper: (props, { photo }) => (
-              <div
-                {...props}
-                style={{
-                  ...props.style,
-                  position: "relative",
-                  overflow: "hidden",
-                  boxSizing: "border-box",
-                  aspectRatio: "var(--react-photo-album--photo-width) / var(--react-photo-album--photo-height)",
-                  border: `${photo.borderWidth}px solid ${photo.borderColor}`,
-                }}
-              />
-            ),
+            link: (props, { photo }) => <Link {...props} {...frameProps(props, photo)} />,
+            wrapper: (props, { photo }) => <div {...props} {...frameProps(props, photo)} />,
             image: (props, { photo }) => (
               <img
                 src={props.src}
@@ -305,7 +322,24 @@ export function PortfolioAlbum({
             ),
             extras: (_, { photo }) =>
               editing ? (
-                <div className="group/tools absolute inset-0 z-10">
+                <div
+                  className="group/tools absolute inset-0 z-10"
+                  draggable
+                  onDragStart={(event) => {
+                    const target = event.target;
+                    if (target instanceof Element && target.closest("button, input, a")) {
+                      event.preventDefault();
+                      return;
+                    }
+                    event.dataTransfer.setData("text/plain", photo.id);
+                    event.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    move(event.dataTransfer.getData("text/plain"), photo.id);
+                  }}
+                >
                   <div className="absolute right-2 top-2 z-20">
                     <PositionField value={photo.position} max={photo.count} onCommit={(position) => place(photo.id, position)} />
                   </div>

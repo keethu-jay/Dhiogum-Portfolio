@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { CatalogWork } from "@/backend/artwork";
 import { LiveText } from "@/frontend/components/inline-text";
-import { useAlbumEdit } from "@/frontend/editor/album-edit";
+import { clampFocus, useAlbumEdit } from "@/frontend/editor/album-edit";
 
 function frameOf(work: CatalogWork) {
   return work.album?.frame ?? { width: work.width, height: work.height };
@@ -29,12 +29,14 @@ export function ThesisSlideshow({
   onLabel?: (patch: { kicker?: string; title?: string }) => void;
 }) {
   const edit = useAlbumEdit();
+  const frameRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [list, setList] = useState<CatalogWork[]>(works ?? []);
   const count = list.length;
   const current = list[index];
-  const frame = current ? frameOf(current) : { width: 16, height: 9 };
-  const border = current ? borderOf(current) : { color: "var(--panel)", width: 10 };
+  const shared = list.find((item) => item.album?.frame) ?? current;
+  const frame = shared ? frameOf(shared) : { width: 16, height: 9 };
+  const border = shared ? borderOf(shared) : { color: "var(--panel)", width: 10 };
 
   useEffect(() => {
     if (works) {
@@ -67,6 +69,37 @@ export function ThesisSlideshow({
     edit.listen(setList);
     return () => edit.listen(null);
   }, [edit, editing]);
+
+  function resizeFrame(edge: "e" | "s" | "se", event: ReactPointerEvent<HTMLDivElement>) {
+    if (!editing || !edit || event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const node = frameRef.current;
+    if (!node) return;
+    const box = node.getBoundingClientRect();
+    const origin = { x: event.clientX, y: event.clientY, width: frame.width, height: frame.height, box };
+    const tone = border.color.startsWith("#") ? border : { color: "#C9864A", width: border.width };
+
+    function move(ev: PointerEvent) {
+      const dx = ev.clientX - origin.x;
+      const dy = ev.clientY - origin.y;
+      let width = origin.width;
+      let height = origin.height;
+      if (edge !== "s") width = Math.round(origin.width * Math.max(40, origin.box.width + dx) / origin.box.width);
+      if (edge !== "e") height = Math.round(origin.height * Math.max(40, origin.box.height + dy) / origin.box.height);
+      width = Math.min(4000, Math.max(40, width));
+      height = Math.min(4000, Math.max(40, height));
+      edit?.saveFrame({ width, height }, { color: tone.color, width: tone.width });
+    }
+
+    function up() {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    }
+
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
 
   function step(direction: -1 | 1) {
     if (count < 1) return;
@@ -102,6 +135,7 @@ export function ThesisSlideshow({
         </button>
         <div className="flex min-w-0 flex-1 justify-center">
           <div
+            ref={frameRef}
             className="relative w-full bg-background"
             style={{
               aspectRatio: `${frame.width} / ${frame.height}`,
@@ -140,8 +174,36 @@ export function ThesisSlideshow({
                     aria-pressed={edit?.selectedId === work.id}
                     tabIndex={active ? 0 : -1}
                     aria-label={`Edit ${work.title}`}
-                    className={className}
-                    onClick={() => edit?.select(work.id)}
+                    className={`${className} cursor-grab active:cursor-grabbing`}
+                    onPointerDown={(event) => {
+                      if (!active || event.button !== 0) return;
+                      const box = event.currentTarget.getBoundingClientRect();
+                      const origin = { x: event.clientX, y: event.clientY, cropX: crop.x, cropY: crop.y, moved: false };
+                      const zoom = crop.zoom;
+
+                      function move(ev: PointerEvent) {
+                        if (Math.hypot(ev.clientX - origin.x, ev.clientY - origin.y) < 4) return;
+                        origin.moved = true;
+                        edit?.save(work.id, {
+                          crop: {
+                            x: clampFocus(origin.cropX - (ev.clientX - origin.x) / box.width / zoom, zoom),
+                            y: clampFocus(origin.cropY - (ev.clientY - origin.y) / box.height / zoom, zoom),
+                            zoom,
+                          },
+                          frame,
+                          border: border.color.startsWith("#") ? border : { color: "#C9864A", width: border.width },
+                        });
+                      }
+
+                      function up() {
+                        window.removeEventListener("pointermove", move);
+                        window.removeEventListener("pointerup", up);
+                        if (!origin.moved) edit?.select(work.id);
+                      }
+
+                      window.addEventListener("pointermove", move);
+                      window.addEventListener("pointerup", up);
+                    }}
                   >
                     {picture}
                   </button>
@@ -160,6 +222,13 @@ export function ThesisSlideshow({
                 </Link>
               );
             })}
+            {editing ? (
+              <>
+                <div role="button" aria-label="Drag the right edge to resize the frame" className="absolute bottom-3 right-0 top-3 z-20 w-2 cursor-ew-resize" style={{ touchAction: "none" }} onPointerDown={(event) => resizeFrame("e", event)} />
+                <div role="button" aria-label="Drag the bottom edge to resize the frame" className="absolute bottom-0 left-3 right-3 z-20 h-2 cursor-ns-resize" style={{ touchAction: "none" }} onPointerDown={(event) => resizeFrame("s", event)} />
+                <div role="button" aria-label="Drag the corner to resize the frame" className="absolute bottom-0 right-0 z-30 h-5 w-5 border-2 border-[#faf7f2] bg-[#c9864a]" style={{ cursor: "nwse-resize", touchAction: "none" }} onPointerDown={(event) => resizeFrame("se", event)} />
+              </>
+            ) : null}
           </div>
         </div>
         <button type="button" onClick={() => step(1)} aria-label="Next picture" className="shrink-0 px-1 text-foreground">

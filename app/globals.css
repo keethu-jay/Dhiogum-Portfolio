@@ -137,3 +137,13 @@ h2,
 h3 {
   font-weight: 600;
 }
+
+/* Gallery pictures are absolutely positioned, so the link itself has to keep the frame height. */
+.portfolio-album .react-photo-album--photo {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: var(--react-photo-album--photo-width) / var(--react-photo-album--photo-height);
+}

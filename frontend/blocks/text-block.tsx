@@ -187,7 +187,17 @@ export function TextBlock({
   if (!placed) return section;
 
   return (
-    <div className="absolute z-20 overflow-auto" style={{ left: placed.x, top: placed.y, width: placed.width, height: placed.height }}>
+    <div
+      // Saved x/y are desktop pixels. Below 1024px the boxes stack by position, full width.
+      className="absolute z-20 overflow-auto max-lg:!static max-lg:!left-auto max-lg:!top-auto max-lg:!h-auto max-lg:!w-full max-lg:!overflow-visible"
+      style={{
+        left: placed.x,
+        top: placed.y,
+        width: placed.width,
+        height: placed.height,
+        order: Math.round(placed.y) * 100000 + Math.round(placed.x),
+      }}
+    >
       {section}
     </div>
   );

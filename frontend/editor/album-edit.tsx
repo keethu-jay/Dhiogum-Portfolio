@@ -11,6 +11,7 @@ type AlbumEditValue = {
   note: (works: CatalogWork[]) => void;
   listen: (fn: ((works: CatalogWork[]) => void) | null) => void;
   save: (id: string, album: AlbumSettings) => void;
+  saveFrame: (frame: { width: number; height: number }, border: { color: string; width: number }) => void;
   reorder: (ordered: CatalogWork[]) => void;
 };
 
@@ -39,6 +40,34 @@ export function AlbumEditProvider({ children }: { children: ReactNode }) {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, album }),
+      });
+    }, 400);
+  }, []);
+
+  const frameTimer = useRef<number | null>(null);
+  const saveFrame = useCallback((frame: { width: number; height: number }, border: { color: string; width: number }) => {
+    setWorks((current) => {
+      const next = current.map((item) =>
+        item.group === "thesis"
+          ? {
+              ...item,
+              album: {
+                crop: item.album?.crop ?? { x: 0.5, y: 0.5, zoom: 1 },
+                frame,
+                border,
+              },
+            }
+          : item,
+      );
+      listener.current?.(next);
+      return next;
+    });
+    if (frameTimer.current) window.clearTimeout(frameTimer.current);
+    frameTimer.current = window.setTimeout(() => {
+      void fetch("/api/artwork", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ thesisFrame: { frame, border } }),
       });
     }, 400);
   }, []);
@@ -75,9 +104,10 @@ export function AlbumEditProvider({ children }: { children: ReactNode }) {
       note: setWorks,
       listen,
       save,
+      saveFrame,
       reorder,
     }),
-    [listen, reorder, save, selectedId, works],
+    [listen, reorder, save, saveFrame, selectedId, works],
   );
 
   return (
@@ -149,13 +179,13 @@ function NumberField({
   );
 }
 
-function clampFocus(value: number, zoom: number) {
+export function clampFocus(value: number, zoom: number) {
   const edge = 0.5 / Math.max(zoom, 1);
   return Math.min(1 - edge, Math.max(edge, value));
 }
 
 /** Crop, zoom, border, and box size for the portfolio picture that was chosen. */
-export function AlbumSideMenu() {
+export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
   const edit = useAlbumEdit();
   const drag = useRef<{ x: number; y: number; cropX: number; cropY: number } | null>(null);
   if (!edit?.selectedId) return null;
@@ -170,14 +200,20 @@ export function AlbumSideMenu() {
 
   function commit(next: { crop?: PictureCrop; frame?: AlbumSettings["frame"]; border?: AlbumSettings["border"] }) {
     const zoom = Math.min(3, Math.max(1, next.crop?.zoom ?? crop.zoom));
+    const nextFrame = next.frame ?? frame;
+    const nextBorder = next.border ?? border;
+    if (shared && !next.crop) {
+      edit?.saveFrame(nextFrame, nextBorder);
+      return;
+    }
     edit?.save(picture.id, {
       crop: {
         x: clampFocus(next.crop?.x ?? crop.x, zoom),
         y: clampFocus(next.crop?.y ?? crop.y, zoom),
         zoom,
       },
-      frame: next.frame ?? frame,
-      border: next.border ?? border,
+      frame: nextFrame,
+      border: nextBorder,
     });
   }
 
@@ -257,16 +293,40 @@ export function AlbumSideMenu() {
       <NumberField label="Border width" value={border.width} min={0} max={40} onCommit={(width) => commit({ border: { ...border, width } })} />
       <NumberField label="Box width" value={frame.width} min={40} max={4000} onCommit={(width) => commit({ frame: { ...frame, width } })} />
       <NumberField label="Box height" value={frame.height} min={40} max={4000} onCommit={(height) => commit({ frame: { ...frame, height } })} />
-      <button
-        type="button"
-        className="rounded-full border border-[#d7d7d7] px-3 py-2 text-sm font-bold"
-        onClick={() => commit({ frame: { width: picture.width, height: picture.height } })}
-      >
-        Fit to the painting
-      </button>
-      <p className="text-sm" style={{ color: "#5c534c" }}>
-        Drag the picture to crop it. Fit to the painting uses the file’s real width and height.
-      </p>
+      {shared ? (
+        <>
+          <button
+            type="button"
+            className="rounded-full border border-[#d7d7d7] px-3 py-2 text-sm font-bold"
+            onClick={() => edit.saveFrame({ width: picture.width, height: picture.height }, border)}
+          >
+            Use this picture&apos;s shape for all
+          </button>
+          <button
+            type="button"
+            className="rounded-full border border-[#d7d7d7] px-3 py-2 text-sm font-bold"
+            onClick={() => commit({ crop: { x: 0.5, y: 0.5, zoom: 1 } })}
+          >
+            Reset crop
+          </button>
+          <p className="text-sm" style={{ color: "#5c534c" }}>
+            Drag the picture inside the frame to crop it. The frame size and border are the same for every thesis picture.
+          </p>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="rounded-full border border-[#d7d7d7] px-3 py-2 text-sm font-bold"
+            onClick={() => commit({ frame: { width: picture.width, height: picture.height } })}
+          >
+            Fit to the painting
+          </button>
+          <p className="text-sm" style={{ color: "#5c534c" }}>
+            Drag the picture to crop it. Fit to the painting uses the file’s real width and height.
+          </p>
+        </>
+      )}
     </div>
   );
 }

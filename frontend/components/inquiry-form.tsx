@@ -1,13 +1,20 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, type ReactNode } from "react";
 import { inquiryLimits, type InquiryProps } from "@/backend/content-types";
 import { ContactCard } from "@/frontend/components/contact-card";
 import { LiveText } from "@/frontend/components/inline-text";
-import { SiteWords } from "@/frontend/components/site-copy";
+import { SiteWords, useSiteCopy } from "@/frontend/components/site-copy";
 import { PageSection } from "@/frontend/components/page-section";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A label focuses the input. In the editor that ends typing, so the words sit in a plain box instead. */
+function Field({ editing, children }: { editing: boolean; children: ReactNode }) {
+  const className = "flex flex-col gap-2 text-lg font-bold";
+  if (editing) return <div className={className}>{children}</div>;
+  return <label className={className}>{children}</label>;
+}
 
 /** The inquiries form. Submit emails the note and can include up to three small pictures. */
 export function InquiryForm({
@@ -21,6 +28,7 @@ export function InquiryForm({
   const [error, setError] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const { copy } = useSiteCopy();
   const ready = name.trim().length > 0 && emailPattern.test(email.trim());
 
   function onFiles(list: FileList | null) {
@@ -70,7 +78,7 @@ export function InquiryForm({
 
     if (!response.ok) {
       setStatus("error");
-      setError(payload?.error ?? "The message could not be sent.");
+      setError(payload?.error ?? copy.inquiryFailed);
       return;
     }
 
@@ -79,11 +87,11 @@ export function InquiryForm({
   }
 
   const fieldClass =
-    "border-[3px] border-line bg-background px-3 py-2.5 text-lg text-foreground outline-none focus:border-accent";
+    "w-full min-w-0 max-w-full border-[3px] border-line bg-background px-3 py-2.5 text-lg text-foreground outline-none focus:border-accent";
 
   return (
-    <PageSection className="grid gap-8 py-12 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-10 sm:py-24">
-      <div>
+    <PageSection className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 py-12 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-10 sm:py-24">
+      <div className="min-w-0">
         <LiveText
           as="h1"
           text={heading}
@@ -100,68 +108,84 @@ export function InquiryForm({
       </div>
       <form
         onSubmit={onSubmit}
-        className="flex flex-col gap-4 border-[3px] border-line bg-card p-6 sm:p-8"
+        className="flex min-w-0 w-full max-w-full flex-col gap-4 border-[3px] border-line bg-card p-6 sm:p-8"
       >
-        <label className="flex flex-col gap-2 text-lg font-bold">
+        <Field editing={Boolean(editing)}>
           <SiteWords field="inquiryName" />
           <input
             name="name"
             required
+            readOnly={Boolean(editing)}
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={inquiryLimits.name}
             autoComplete="name"
             className={fieldClass}
           />
-        </label>
-        <label className="flex flex-col gap-2 text-lg font-bold">
+        </Field>
+        <Field editing={Boolean(editing)}>
           <SiteWords field="inquiryEmail" />
           <input
             name="email"
             type="email"
             required
+            readOnly={Boolean(editing)}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             maxLength={inquiryLimits.email}
             autoComplete="email"
             className={fieldClass}
           />
-        </label>
-        <label className="flex flex-col gap-2 text-lg font-bold">
+        </Field>
+        <Field editing={Boolean(editing)}>
           <SiteWords field="inquiryMessage" />
           <textarea
             name="message"
+            readOnly={Boolean(editing)}
             maxLength={inquiryLimits.message}
             rows={6}
             className={`resize-y ${fieldClass}`}
           />
-        </label>
-        <label className="flex flex-col gap-2 text-lg font-bold">
+        </Field>
+        <Field editing={Boolean(editing)}>
           <SiteWords field="inquiryPictures" />
-          <input
-            name="files"
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={(event) => {
-              if (!onFiles(event.target.files)) {
-                event.target.value = "";
-              }
-            }}
-            className="text-base"
-          />
+          {editing ? null : (
+            <input
+              name="files"
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(event) => {
+                if (!onFiles(event.target.files)) {
+                  event.target.value = "";
+                }
+              }}
+              className="block w-full min-w-0 max-w-full text-base"
+            />
+          )}
           <SiteWords field="inquiryPicturesNote" className="text-sm font-medium" />
-        </label>
-        <button
-          type="submit"
-          disabled={(!editing && !ready) || status === "sending"}
-          className="mt-2 bg-accent px-6 py-3.5 text-lg font-bold text-accent-foreground disabled:opacity-60"
-        >
-          {status === "sending" ? "Submitting…" : <SiteWords field="inquirySubmit" />}
-        </button>
-        {status === "sent" ? (
+        </Field>
+        {editing ? (
+          <div className="mt-2 bg-accent px-6 py-3.5 text-lg font-bold text-accent-foreground">
+            <SiteWords field="inquirySubmit" />
+          </div>
+        ) : (
+          <button
+            type="submit"
+            disabled={!ready || status === "sending"}
+            className="mt-2 bg-accent px-6 py-3.5 text-lg font-bold text-accent-foreground disabled:opacity-60"
+          >
+            {status === "sending" ? "Submitting…" : <SiteWords field="inquirySubmit" />}
+          </button>
+        )}
+        {editing || status === "sent" ? (
           <p role="status" className="text-lg font-bold">
-            Sent.
+            <SiteWords field="inquirySent" />
+          </p>
+        ) : null}
+        {editing ? (
+          <p className="text-lg font-bold">
+            <SiteWords field="inquiryFailed" />
           </p>
         ) : null}
         {status === "error" ? (

@@ -57,12 +57,14 @@ export function TextBox({
   if (!editing || !onChange || !onSelect) {
     return (
       <div
-        className="absolute z-30 overflow-auto p-3"
+        // Saved x/y are desktop pixels. Below 1024px the boxes stack by position, full width.
+        className="absolute z-30 overflow-auto p-3 max-lg:!static max-lg:!left-auto max-lg:!top-auto max-lg:!h-auto max-lg:!w-full max-lg:!overflow-visible"
         style={{
           left: x,
           top: y,
           width,
           height,
+          order: Math.round(y) * 100000 + Math.round(x),
           background: hexColor(background) || "transparent",
           color: hexColor(background) ? inkFor(hexColor(background)) : undefined,
         }}
