@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { HeroProps } from "@/backend/content-types";
+import { LiveText } from "@/frontend/components/inline-text";
 import { PageSection } from "@/frontend/components/page-section";
 
 /** Opening block: a small label, a large title, a short summary, and one link. */
@@ -9,27 +10,43 @@ export function Hero({
   summary,
   buttonLabel,
   buttonHref,
-}: HeroProps) {
+  editing,
+}: HeroProps & { editing?: (patch: Partial<HeroProps>) => void }) {
   return (
     <PageSection className="py-20 sm:py-28">
-      {eyebrow ? (
-        <p className="text-base font-bold uppercase tracking-[0.18em]">{eyebrow}</p>
+      {eyebrow || editing ? (
+        <LiveText
+          as="p"
+          text={eyebrow}
+          onCommit={editing ? (value) => editing({ eyebrow: value }) : undefined}
+          className="text-base font-bold uppercase tracking-[0.18em]"
+        />
       ) : null}
-      <h1 className="mt-4 max-w-3xl font-display text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
-        {title}
-      </h1>
-      {summary ? (
-        <p className="mt-6 max-w-xl whitespace-pre-wrap text-xl leading-9 text-muted">
-          {summary}
-        </p>
+      <LiveText
+        as="h1"
+        text={title}
+        onCommit={editing ? (value) => editing({ title: value }) : undefined}
+        className="mt-4 block max-w-3xl font-display text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl"
+      />
+      {summary || editing ? (
+        <LiveText
+          as="p"
+          text={summary}
+          onCommit={editing ? (value) => editing({ summary: value }) : undefined}
+          className="mt-6 block max-w-xl whitespace-pre-wrap text-xl leading-9 text-muted"
+        />
       ) : null}
-      {buttonLabel && buttonHref ? (
+      {buttonLabel || editing ? (
         <Link
-          href={buttonHref}
+          href={buttonHref || "/"}
+          onClick={editing ? (event) => event.preventDefault() : undefined}
           className="mt-8 inline-flex bg-accent px-6 py-3.5 text-lg font-bold text-accent-foreground"
         >
-          {buttonLabel}
+          <LiveText text={buttonLabel} onCommit={editing ? (value) => editing({ buttonLabel: value }) : undefined} />
         </Link>
+      ) : null}
+      {editing ? (
+        <LiveText as="p" text={buttonHref} onCommit={(value) => editing({ buttonHref: value })} className="mt-2 block text-sm underline" />
       ) : null}
     </PageSection>
   );

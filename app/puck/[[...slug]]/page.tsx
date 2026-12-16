@@ -1,9 +1,19 @@
-import "@puckeditor/core/puck.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { findStoredWork } from "@/backend/catalog";
+import { editorIsSignedIn } from "@/backend/editor-auth";
 import { loadPage } from "@/backend/load-page";
+import { loadMenu } from "@/backend/menu";
+import { readSiteCopy } from "@/backend/site-copy";
 import { pathFromSegments } from "@/backend/pages";
+import { ArtworkEditor } from "@/frontend/components/artwork-editor";
+import { EditLogin } from "@/frontend/components/edit-login";
 import { Editor } from "@/frontend/editor/editor";
+
+function artworkId(path: string) {
+  const match = /^\/portfolio\/work\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path);
+  return match?.[1] ?? null;
+}
 
 /**
  * The editor screen. Visitors do not open this address themselves.
@@ -19,20 +29,48 @@ export async function generateMetadata({
   return { title: `Edit ${pathFromSegments(slug)}` };
 }
 
+function editorReturn(from: string | string[] | undefined) {
+  const value = Array.isArray(from) ? from[0] : from;
+  if (value === "/" || value === "/portfolio" || value === "/portfolio/thesis") {
+    return value === "/" ? "/edit" : `${value}/edit`;
+  }
+
+  return "/portfolio/edit";
+}
+
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug?: string[] }>;
+  searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const { slug } = await params;
+  const { from } = await searchParams;
   const path = pathFromSegments(slug);
+
+  if (!(await editorIsSignedIn())) {
+    return <EditLogin next={path === "/" ? "/edit" : `${path}/edit`} />;
+  }
+
+  const picture = artworkId(path);
+  if (picture) {
+    const work = await findStoredWork(picture);
+    if (!work) {
+      notFound();
+    }
+
+    const portfolio = await loadPage("/portfolio");
+    return <ArtworkEditor work={work} look={portfolio?.root.props?.look} backHref={editorReturn(from)} />;
+  }
+
   const data = await loadPage(path);
 
   if (!data) {
     notFound();
   }
 
-  return <Editor path={path} data={data} />;
+  return <Editor path={path} data={data} menu={await loadMenu()} copy={await readSiteCopy()} />;
 }
 
 export const dynamic = "force-dynamic";

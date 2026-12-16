@@ -1,7 +1,12 @@
 import { Render } from "@puckeditor/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { loadCatalog } from "@/backend/catalog";
 import { loadPage } from "@/backend/load-page";
+import { loadMenu } from "@/backend/menu";
+import { readSiteCopy } from "@/backend/site-copy";
+import { SiteCopyProvider } from "@/frontend/components/site-copy";
+import { pageLookProps } from "@/frontend/components/page-look";
 import { editorConfig } from "@/frontend/editor/config";
 import { HomeCarousel } from "@/frontend/components/home-carousel";
 import { PortfolioAlbum } from "@/frontend/components/portfolio-album";
@@ -51,13 +56,24 @@ export async function PublishedPage({ path }: { path: string }) {
   }
 
   const blocks = pageForRender(path, data);
+  const menu = await loadMenu();
+  const catalog = path === "/" || path === "/portfolio" || path === "/portfolio/thesis" ? await loadCatalog() : [];
+  const appearance = pageLookProps(data.root.props?.look);
 
   return (
-    <SiteShell path={path}>
-      {path === "/" ? <HomeCarousel /> : null}
-      {path === "/portfolio" ? <PortfolioAlbum /> : null}
+    <SiteCopyProvider initial={await readSiteCopy()}>
+    <SiteShell path={path} menu={menu} className={appearance.className} style={appearance.style}>
+      {path === "/" ? <HomeCarousel works={catalog.filter((item) => item.group === "portfolio")} /> : null}
+      {path === "/portfolio" ? <PortfolioAlbum works={catalog} /> : null}
+      {path === "/portfolio/thesis" ? (
+        <ThesisSlideshow
+          works={catalog.filter((item) => item.group === "thesis")}
+          kicker={typeof data.root.props?.kicker === "string" ? data.root.props.kicker : "THESIS"}
+          title={typeof data.root.props?.title === "string" ? data.root.props.title : "Personal Spaces"}
+        />
+      ) : null}
       {showSavedBlocks(path, blocks) ? <Render config={editorConfig} data={blocks} /> : null}
-      {path === "/portfolio/thesis" ? <ThesisSlideshow /> : null}
     </SiteShell>
+    </SiteCopyProvider>
   );
 }

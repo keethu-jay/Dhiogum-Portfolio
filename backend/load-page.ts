@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { isEditablePath, menuPath } from "@/backend/menu";
 import { isSitePath, isStoredPage, starterPages, type PageData } from "@/backend/pages";
 import { getSupabase } from "@/backend/supabase";
 
@@ -9,11 +10,11 @@ import { getSupabase } from "@/backend/supabase";
  * Wrapped in cache so the browser tab title and the page body share one read.
  */
 async function readPage(path: string): Promise<PageData | null> {
-  if (!isSitePath(path)) {
+  if (path === menuPath || !isEditablePath(path)) {
     return null;
   }
 
-  const starter = starterPages[path];
+  const starter = isSitePath(path) ? starterPages[path] : null;
   const supabase = getSupabase();
 
   if (!supabase) {

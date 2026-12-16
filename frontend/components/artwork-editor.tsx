@@ -1,0 +1,92 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { CatalogWork } from "@/backend/artwork";
+import type { PageLook } from "@/backend/content-types";
+import { pageLookProps } from "@/frontend/components/page-look";
+import { useStayInEditor } from "@/frontend/editor/stay-in-editor";
+
+/** The single picture page, with fields for the title, year, and medium. */
+export function ArtworkEditor({
+  work,
+  look,
+  backHref = "/portfolio/edit",
+}: {
+  work: CatalogWork;
+  look?: PageLook;
+  backHref?: string;
+}) {
+  const [title, setTitle] = useState(work.title);
+  const [year, setYear] = useState(work.year);
+  const [medium, setMedium] = useState(work.medium);
+  const [status, setStatus] = useState("");
+  const [pending, setPending] = useState(false);
+  const appearance = pageLookProps(look);
+  useStayInEditor();
+  const field = "w-full rounded-2xl border-[3px] bg-transparent px-4 py-4 text-xl font-bold outline-none";
+
+  async function save() {
+    setPending(true);
+    setStatus("");
+    const response = await fetch("/api/artwork", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: work.id, title, year, medium }),
+    });
+    const body = (await response.json().catch(() => null)) as { error?: string } | null;
+    setPending(false);
+    setStatus(response.ok ? "Saved" : (body?.error ?? "Could not save this picture."));
+  }
+
+  return (
+    <main className={`flex min-h-svh flex-col bg-background text-foreground ${appearance.className}`} style={appearance.style}>
+      <div className="flex items-center gap-3 p-4 sm:p-6">
+        <Link
+          href={backHref}
+          className="inline-block rounded-full border-[3px] border-muted px-4 py-2 font-display text-lg font-bold text-foreground"
+        >
+          Back
+        </Link>
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={pending}
+          className="rounded-full bg-muted px-4 py-2 font-display text-lg font-bold text-ink disabled:opacity-60"
+        >
+          {pending ? "Saving…" : "Save"}
+        </button>
+        {status ? <p className="text-lg font-bold">{status}</p> : null}
+      </div>
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-8 lg:flex-row lg:items-center lg:gap-8 lg:px-10">
+        <img
+          src={work.src}
+          alt={title}
+          width={work.width}
+          height={work.height}
+          className="max-h-[calc(100svh-12rem)] w-auto max-w-full border-[3px] border-muted object-contain lg:max-w-[calc(100%-18rem)]"
+        />
+        <form
+          className="flex w-full max-w-xs shrink-0 flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <label className="text-sm font-bold">
+            Title
+            <input value={title} onChange={(event) => setTitle(event.target.value)} className={`${field} border-muted bg-muted text-ink`} />
+          </label>
+          <label className="text-sm font-bold">
+            Medium
+            <input value={medium} onChange={(event) => setMedium(event.target.value)} className={`${field} border-panel bg-panel`} />
+          </label>
+          <label className="text-sm font-bold">
+            Year
+            <input value={year} onChange={(event) => setYear(event.target.value)} className={`${field} border-accent bg-accent text-accent-foreground`} />
+          </label>
+        </form>
+      </div>
+    </main>
+  );
+}

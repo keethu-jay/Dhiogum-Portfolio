@@ -132,6 +132,8 @@ uniform float uAlpha;
 uniform float uReady;
 uniform float uShift;
 uniform float uDpr;
+uniform vec2 uFocus;
+uniform float uZoom;
 uniform vec3 uPlaceholder;
 in vec2 vUv;
 in vec2 vLocal;
@@ -153,6 +155,10 @@ void main() {
   vec2 uv = vec2(local.x, 1.0 - local.y);
   uv = (uv - 0.5) * scale + 0.5;
   uv.x += uShift * (1.0 - scale.x) * 0.5;
+  float zoom = max(uZoom, 1.0);
+  float edge = 0.5 / zoom;
+  vec2 focus = clamp(uFocus, vec2(edge), vec2(1.0 - edge));
+  uv = (uv - 0.5) / zoom + focus;
   vec3 image = texture(tMap, uv).rgb;
   vec3 color = mix(uPlaceholder, image, uReady);
   float alpha = mask * uAlpha;
@@ -276,12 +282,16 @@ const FlexCarousel = ({
   followCursor,
   squeeze = 0.2,
   focusOnClick = true,
+  selectOffCenter = false,
   autoplay = false,
   interval = 4,
+  startIndex,
   captions = true,
+  caption,
   captureWheel = true,
   onChange,
   onSelect,
+  onHover,
   className = '',
   style
 }) => {
@@ -289,7 +299,7 @@ const FlexCarousel = ({
   const settingsRef = useRef(null);
   const itemsRef = useRef(items);
   const engineRef = useRef(null);
-  const callbacksRef = useRef({ onChange, onSelect });
+  const callbacksRef = useRef({ onChange, onSelect, onHover });
   const [active, setActive] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
@@ -302,7 +312,7 @@ const FlexCarousel = ({
 
   useEffect(() => {
     itemsRef.current = list;
-    callbacksRef.current = { onChange, onSelect };
+    callbacksRef.current = { onChange, onSelect, onHover };
     settingsRef.current = {
       intro,
       cardHeight,
@@ -321,9 +331,11 @@ const FlexCarousel = ({
       followCursor: pick(followCursor, 'followCursor'),
       squeeze,
       focusOnClick,
+      selectOffCenter,
       autoplay,
       interval,
-      captureWheel
+      captureWheel,
+      startIndex
     };
     engineRef.current?.wake();
   });
@@ -373,6 +385,8 @@ const FlexCarousel = ({
         uReady: { value: 0 },
         uShift: { value: 0 },
         uDpr: { value: 1 },
+        uFocus: { value: [0.5, 0.5] },
+        uZoom: { value: 1 },
         uPlaceholder: { value: [0.5, 0.5, 0.5] }
       }
     });
@@ -456,9 +470,10 @@ const FlexCarousel = ({
       touch: false,
       samples: []
     };
-    const introState = { kind: 'none', t: 0, running: false, done: false, readyAt: 0 };
+    const introState = { kind: 'none', t: 0, running: false, done: false, readyAt: 0, aimed: false };
     const focus = { index: -1, pending: -1, t: 0, v: 0, target: 0 };
     let instances = [];
+    let lastHoverKey = '';
 
     const loadSlot = (item, index) => {
       const texture = new Texture(gl, {
@@ -743,6 +758,15 @@ const FlexCarousel = ({
       if (!introState.running && !introState.done) {
         const allSettled = slots.every(slot => slot.loaded || slot.failed);
         if (allSettled || now - introState.readyAt > 3500) {
+          if (!introState.aimed) {
+            const start = Number(s.startIndex);
+            if (Number.isFinite(start) && m.centers.length) {
+              const index = ((Math.round(start) % m.centers.length) + m.centers.length) % m.centers.length;
+              goal = m.centers[index];
+              pos = goal;
+            }
+            introState.aimed = true;
+          }
           goal = snapPoint(m, goal);
           pos = goal;
           beginIntro(s, m);
@@ -890,6 +914,11 @@ const FlexCarousel = ({
         }
       }
 
+      for (let i = 0; i < n; i++) {
+        const live = itemsRef.current[i];
+        if (live && slots[i] && live.src === slots[i].item.src) slots[i].item = live;
+      }
+
       const waiting = !introState.done;
       if (dirty || animating || pointer.dragging) {
         dirty = false;
@@ -935,6 +964,12 @@ const FlexCarousel = ({
           cardProgram.uniforms.uImage.value = slot.image;
           cardProgram.uniforms.uAlpha.value = draw.alpha;
           cardProgram.uniforms.uReady.value = slot.ready;
+          const crop = slot.item.crop || {};
+          cardProgram.uniforms.uFocus.value = [
+            typeof crop.x === 'number' ? crop.x : 0.5,
+            typeof crop.y === 'number' ? crop.y : 0.5
+          ];
+          cardProgram.uniforms.uZoom.value = typeof crop.zoom === 'number' ? crop.zoom : 1;
           cardProgram.uniforms.uShift.value = reducedMotion ? 0 : Math.max(-1, Math.min(1, draw.rel / (width * 0.75)));
           cardProgram.uniforms.uPlaceholder.value = slot.color;
           renderer.render({ scene: cardMesh, target, clear: first });
@@ -987,6 +1022,24 @@ const FlexCarousel = ({
         hover = nextHover;
         if (hover) container.setAttribute('data-hover', hover);
         else container.removeAttribute('data-hover');
+      }
+
+      const hoverCallback = callbacksRef.current.onHover;
+      if (hoverCallback) {
+        let nextHit = null;
+        if (pointer.over && !pointer.dragging) {
+          const hit = instances.find(
+            inst => pointer.x >= inst.x0 && pointer.x <= inst.x1 && pointer.y >= inst.y0 && pointer.y <= inst.y1
+          );
+          if (hit) nextHit = { index: hit.index, x0: hit.x0, y0: hit.y0, x1: hit.x1, y1: hit.y1 };
+        }
+        const hoverKey = nextHit
+          ? `${nextHit.index}:${Math.round(nextHit.x0)}:${Math.round(nextHit.y0)}:${Math.round(nextHit.x1)}:${Math.round(nextHit.y1)}`
+          : '';
+        if (hoverKey !== lastHoverKey) {
+          lastHoverKey = hoverKey;
+          hoverCallback(nextHit);
+        }
       }
 
       if (visible && (animating || waiting || dirty || pointer.down)) raf = requestAnimationFrame(frame);
@@ -1102,6 +1155,7 @@ const FlexCarousel = ({
         const rel = (hit.x0 + hit.x1) / 2 - width / 2;
         goal = snapPoint(m, pos + rel);
         mode = 'spring';
+        if (s.selectOffCenter) callbacksRef.current.onSelect?.(hit.index, itemsRef.current[hit.index]);
         if (s.focusOnClick) focus.pending = hit.index;
         start();
       }
@@ -1259,11 +1313,19 @@ const FlexCarousel = ({
       tabIndex={0}
     >
       {captions && current && revealed && (
-        <div className="flex-carousel__caption" aria-hidden="true">
+        <div
+          className="flex-carousel__caption"
+          aria-hidden={caption ? undefined : true}
+          onMouseDown={caption ? (event) => event.stopPropagation() : undefined}
+        >
+          {caption ? (
+            caption(current, active)
+          ) : (
           <span key={active} className="flex-carousel__title">
             {current.title || current.alt}
             {current.subtitle && <span className="flex-carousel__subtitle">{current.subtitle}</span>}
           </span>
+          )}
           <span className="flex-carousel__count" data-hidden={focusOpen ? '' : undefined}>
             <Digits value={active + 1} />
             <span className="flex-carousel__slash">/</span>

@@ -3,13 +3,16 @@
 /* Site colors and the two font families. Tailwind reads the names below. */
 
 :root {
-  --background: #000000;
+  /* Ink is the page. Cream is the reading text. Copper marks headings and rules.
+     Rust is for buttons and the menu. Brown is for side panels and form cards. */
+  --background: #150c0c;
   --foreground: #faf7f2;
-  --muted: #e67c14;
-  --line: #faf7f2;
+  --muted: #c9864a;
+  --line: #c9864a;
   --accent: #a8380f;
   --accent-foreground: #faf7f2;
-  --card: #000000;
+  --card: #5c1f10;
+  --panel: #5c1f10;
   --ink: #150c0c;
 }
 
@@ -21,6 +24,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-card: var(--card);
+  --color-panel: var(--panel);
   --color-ink: var(--ink);
   --font-sans: var(--font-space-grotesk);
   --font-display: var(--font-clash-display);
@@ -67,23 +71,6 @@ a {
   }
 }
 
-/* Phone preview uses the top menu even when the computer window is wide. */
-.site-shell-phone .site-menu-panel {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  bottom: auto;
-  left: 0;
-  width: auto;
-  max-height: calc(100svh - 8rem);
-  transform: translateY(-120%);
-  justify-content: flex-start;
-}
-
-.site-shell-phone .site-menu-panel[data-open="true"] {
-  transform: translateY(0);
-}
-
 .reel-scroll-hint {
   color: #faf7f2;
   font-size: 2.75rem;
@@ -127,11 +114,19 @@ a {
   }
 }
 
+.page-look-custom,
+.page-look-custom h1,
+.page-look-custom h2,
+.page-look-custom h3 {
+  font-family: inherit;
+}
+
 h1,
 h2,
 h3 {
   font-family: var(--font-clash-display), sans-serif;
   text-wrap: balance;
+  color: var(--muted);
 }
 
 h1 {

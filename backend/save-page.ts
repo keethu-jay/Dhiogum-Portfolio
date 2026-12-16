@@ -1,4 +1,5 @@
-import { isSitePath, isStoredPage, type SitePath } from "@/backend/pages";
+import { isEditablePath } from "@/backend/menu";
+import { isStoredPage } from "@/backend/pages";
 import { canPublish, getSupabase, isMissingTable } from "@/backend/supabase";
 
 /**
@@ -7,7 +8,7 @@ import { canPublish, getSupabase, isMissingTable } from "@/backend/supabase";
  */
 
 export type SavePageResult =
-  | { ok: true; path: SitePath }
+  | { ok: true; path: string }
   | { ok: false; status: number; error: string };
 
 function readRecord(input: unknown) {
@@ -30,11 +31,11 @@ export async function savePage(input: unknown): Promise<SavePageResult> {
 
   const payload = readRecord(input);
 
-  if (!payload || typeof payload.path !== "string" || !isSitePath(payload.path)) {
+  if (!payload || typeof payload.path !== "string" || payload.path === "/__menu" || !isEditablePath(payload.path)) {
     return {
       ok: false,
       status: 400,
-      error: "That page is not one of the site pages.",
+      error: "That address cannot be saved.",
     };
   }
 

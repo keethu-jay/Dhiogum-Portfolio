@@ -49,6 +49,67 @@ export const thesisWorks: SizedArtwork[] = [
   work("/artwork/interior.jpg", 1600, 2073),
 ];
 
+/** Which part of a picture the home reel shows. Zoom 1 is the normal fit. */
+export type PictureCrop = {
+  x: number;
+  y: number;
+  zoom: number;
+};
+
+/** How one portfolio tile is framed. The home reel keeps its own crop. */
+export type AlbumSettings = {
+  crop?: PictureCrop;
+  frame?: { width: number; height: number };
+  border?: { color: string; width: number };
+};
+
+export type CatalogWork = SizedArtwork & {
+  group: "portfolio" | "thesis";
+  crop?: PictureCrop;
+  album?: AlbumSettings;
+  /** Place in the portfolio grid. Missing values keep the saved list order. */
+  order?: number;
+  /** The home reel opens on this picture. Only one portfolio picture is marked. */
+  homeFocal?: boolean;
+};
+
+/** Portfolio pictures in the order chosen in the editor. */
+export function portfolioOrder(works: CatalogWork[]) {
+  return works
+    .filter((item) => item.group === "portfolio")
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => (a.item.order ?? a.index) - (b.item.order ?? b.index) || a.index - b.index)
+    .map((entry) => entry.item);
+}
+
+function shuffle<T>(items: T[], random: () => number) {
+  const next = items.slice();
+  for (let index = next.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1));
+    const item = next[index];
+    next[index] = next[swap] as T;
+    next[swap] = item as T;
+  }
+  return next;
+}
+
+/** Home reel: the focal picture first, then the others in a random order. */
+export function homeReel(works: CatalogWork[], random: () => number = Math.random) {
+  const portfolio = portfolioOrder(works);
+  const marked = portfolio.find((item) => item.homeFocal);
+  const focal = marked ?? portfolio.find((item) => item.id === "two-figures") ?? portfolio[0];
+  if (!focal) return portfolio;
+  return [focal, ...shuffle(portfolio.filter((item) => item.id !== focal.id), random)];
+}
+
+/** The pictures shipped with the site, before anyone adds or removes one. */
+export function defaultCatalog(): CatalogWork[] {
+  return [
+    ...portfolioWorks.map((item) => ({ ...item, group: "portfolio" as const })),
+    ...thesisWorks.map((item) => ({ ...item, group: "thesis" as const })),
+  ];
+}
+
 export function findWork(id: string) {
-  return [...portfolioWorks, ...thesisWorks].find((item) => item.id === id) ?? null;
+  return defaultCatalog().find((item) => item.id === id) ?? null;
 }

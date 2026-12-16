@@ -1,10 +1,20 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type FlexCarouselItem = {
   src: string;
   alt?: string;
   title?: string;
   subtitle?: string;
+  year?: string;
+  crop?: { x: number; y: number; zoom: number };
+};
+
+export type FlexCarouselHover = {
+  index: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 };
 
 type FlexCarouselProps = {
@@ -27,12 +37,16 @@ type FlexCarouselProps = {
   followCursor?: boolean;
   squeeze?: number;
   focusOnClick?: boolean;
+  selectOffCenter?: boolean;
   autoplay?: boolean;
   interval?: number;
+  startIndex?: number;
   captions?: boolean;
+  caption?: (item: FlexCarouselItem, index: number) => ReactNode;
   captureWheel?: boolean;
   onChange?: (index: number, item: FlexCarouselItem) => void;
   onSelect?: (index: number, item: FlexCarouselItem) => void;
+  onHover?: (hit: FlexCarouselHover | null) => void;
   className?: string;
   style?: CSSProperties;
 };

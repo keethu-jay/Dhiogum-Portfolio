@@ -58,6 +58,19 @@
   animation: flex-carousel-title 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.flex-carousel__title.flex-carousel__facts {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 0.9rem;
+  pointer-events: auto;
+}
+
+.flex-carousel__subtitle,
+.flex-carousel__count {
+  color: var(--muted);
+}
+
 .flex-carousel__subtitle {
   font-family: var(--font-space-grotesk), sans-serif;
   font-size: 1.15rem;

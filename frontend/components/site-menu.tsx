@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { sitePages } from "@/backend/pages";
-import { ColorShuffle } from "@/frontend/components/color-shuffle";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import type { MenuItem } from "@/backend/menu";
+import { SiteWords, useSiteCopy } from "@/frontend/components/site-copy";
+import { LiveText } from "@/frontend/components/inline-text";
 
 /** Portfolio stays highlighted on a picture page. Thesis is only the thesis page. */
 function pageIsCurrent(pagePath: string, path: string) {
@@ -19,13 +22,59 @@ function pageIsCurrent(pagePath: string, path: string) {
 }
 
 /** Corner control. The page list drops from the top on a phone and from the right on a computer. */
-export function SiteMenu({ path, phone = false }: { path: string; phone?: boolean }) {
+export function SiteMenu({
+  path,
+  menu,
+  hrefFor,
+  onRename,
+  board = false,
+}: {
+  path: string;
+  menu: MenuItem[];
+  hrefFor?: (path: string) => string;
+  onRename?: (path: string, label: string) => void;
+  /** Editor artboard is scaled, so the open menu is drawn on the real window. */
+  board?: boolean;
+}) {
+  const href = hrefFor ?? ((pagePath: string) => pagePath);
+  const router = useRouter();
+  const { save } = useSiteCopy();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const clicks = useRef(0);
+  const wait = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
-  const pages = sitePages.filter((page) => page.inNav && page.parent === null);
+  const [mounted, setMounted] = useState(false);
+  const [tone, setTone] = useState<CSSProperties>({});
+  const pages = menu.filter((page) => page.parent === null && page.visible);
+  const count = pages.length;
+  const titleSize = count >= 8 ? "text-xl sm:text-2xl" : count >= 6 ? "text-2xl sm:text-3xl" : count >= 4 ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl";
+  const childSize = count >= 6 ? "text-base sm:text-xl" : "text-xl sm:text-3xl";
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     setOpen(false);
   }, [path]);
+
+  useEffect(() => {
+    if (!open || !board || !buttonRef.current) return;
+    const style = getComputedStyle(buttonRef.current);
+    const accent = style.getPropertyValue("--accent").trim() || "#a8380f";
+    const ink = style.getPropertyValue("--accent-foreground").trim() || "#faf7f2";
+    setTone({ background: accent, color: ink, ["--accent" as string]: accent, ["--accent-foreground" as string]: ink });
+  }, [board, open]);
+
+  function arm(pagePath: string) {
+    clicks.current += 1;
+    if (wait.current) window.clearTimeout(wait.current);
+    const seen = clicks.current;
+    wait.current = window.setTimeout(() => {
+      if (seen === 1 && clicks.current === 1) router.push(href(pagePath));
+      clicks.current = 0;
+    }, 280);
+  }
 
   useEffect(() => {
     if (!open) {
@@ -47,9 +96,83 @@ export function SiteMenu({ path, phone = false }: { path: string; phone?: boolea
     };
   }, [open]);
 
+  function pageName(pagePath: string, label: string, className: string, current: boolean) {
+    if (!onRename) {
+      return (
+        <Link href={href(pagePath)} aria-current={current ? "page" : undefined} className={className}>
+          {label}
+        </Link>
+      );
+    }
+
+    return (
+      <div
+        role="link"
+        tabIndex={0}
+        className={`${className} cursor-pointer`}
+        onClick={(event) => {
+          if (event.target instanceof HTMLElement && event.target.isContentEditable) return;
+          arm(pagePath);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !(event.target instanceof HTMLElement && event.target.isContentEditable)) {
+            router.push(href(pagePath));
+          }
+        }}
+      >
+        <LiveText as="span" text={label} onCommit={(next) => onRename(pagePath, next)} />
+      </div>
+    );
+  }
+
+  const layer = (
+    <>
+      <button
+        type="button"
+        aria-label="Close menu"
+        tabIndex={open ? 0 : -1}
+        onClick={() => setOpen(false)}
+        className={`${board ? "fixed inset-0 z-[70]" : "fixed inset-0 z-30"} bg-black/60 ${open ? "block" : "hidden"}`}
+      />
+      <nav
+        id="site-menu"
+        data-open={open ? "true" : "false"}
+        inert={!open}
+        style={board ? tone : undefined}
+        className={
+          board
+            ? "site-menu-panel fixed inset-y-0 right-0 z-[80] flex h-dvh w-[min(28rem,42vw)] flex-col justify-evenly overflow-y-auto bg-accent px-10 py-16 text-accent-foreground"
+            : "site-menu-panel absolute inset-x-0 top-full z-40 flex min-h-[calc(100svh-5.5rem)] max-h-[calc(100svh-5.5rem)] flex-col justify-evenly overflow-y-auto bg-accent px-6 py-8 text-accent-foreground sm:fixed sm:inset-y-0 sm:right-0 sm:left-auto sm:top-0 sm:h-auto sm:max-h-none sm:min-h-0 sm:w-[min(28rem,42vw)] sm:px-10 sm:py-16"
+        }
+      >
+        {pages.map((page) => {
+          const current = pageIsCurrent(page.path, path);
+          const children = menu.filter((item) => item.parent === page.path && item.visible);
+          const titleClass = `font-display font-bold leading-none tracking-tight ${titleSize} ${
+            current ? "underline decoration-[3px] underline-offset-8" : ""
+          }`;
+
+          return (
+            <div key={page.path} className="flex flex-col gap-2 sm:gap-3">
+              {pageName(page.path, page.label, titleClass, current)}
+              {children.map((child) => {
+                const childCurrent = pageIsCurrent(child.path, path);
+                const childClass = `pl-6 font-display font-bold leading-none tracking-tight sm:pl-10 ${childSize} ${
+                  childCurrent ? "underline decoration-[3px] underline-offset-8" : ""
+                }`;
+                return <div key={child.path}>{pageName(child.path, child.label, childClass, childCurrent)}</div>;
+              })}
+            </div>
+          );
+        })}
+      </nav>
+    </>
+  );
+
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         aria-expanded={open}
         aria-controls="site-menu"
@@ -62,70 +185,16 @@ export function SiteMenu({ path, phone = false }: { path: string; phone?: boolea
           <span className="h-[3px] w-full bg-foreground" />
           <span className="h-[3px] w-full bg-foreground" />
         </span>
-        <span aria-hidden="true" className={phone ? "hidden" : "hidden sm:inline"}>
-          Menu
+        <span
+          aria-hidden="true"
+          className="hidden sm:inline"
+          onMouseDown={save ? (event) => event.stopPropagation() : undefined}
+          onClick={save ? (event) => event.stopPropagation() : undefined}
+        >
+          <SiteWords field="menuLabel" />
         </span>
       </button>
-      <button
-        type="button"
-        aria-label="Close menu"
-        tabIndex={open ? 0 : -1}
-        onClick={() => setOpen(false)}
-        className={
-          phone
-            ? `absolute inset-x-0 top-full z-30 h-svh bg-black/60 ${open ? "block" : "hidden"}`
-            : `fixed inset-0 z-30 bg-black/60 ${open ? "block" : "hidden"}`
-        }
-      />
-      <nav
-        id="site-menu"
-        data-open={open ? "true" : "false"}
-        data-phone={phone ? "true" : "false"}
-        inert={!open}
-        className={
-          phone
-            ? "site-menu-panel absolute inset-x-0 top-full z-40 flex max-h-[calc(100svh-8rem)] flex-col gap-5 overflow-y-auto bg-accent px-6 py-8 text-accent-foreground"
-            : "site-menu-panel absolute inset-x-0 top-full z-40 flex max-h-[calc(100svh-5.5rem)] flex-col gap-6 overflow-y-auto bg-accent px-6 py-8 text-accent-foreground sm:fixed sm:inset-y-0 sm:right-0 sm:left-auto sm:top-0 sm:max-h-none sm:w-[min(28rem,42vw)] sm:justify-center sm:px-10 sm:py-28"
-        }
-      >
-        {pages.map((page) => {
-          const current = pageIsCurrent(page.path, path);
-          const children = sitePages.filter((item) => item.parent === page.path);
-
-          return (
-            <div key={page.path} className="flex flex-col gap-4">
-              <Link
-                href={page.path}
-                aria-current={current ? "page" : undefined}
-                className={`font-display font-bold leading-none tracking-tight ${
-                  phone ? "text-3xl" : "text-4xl sm:text-5xl"
-                } ${current ? "underline decoration-[3px] underline-offset-8" : ""}`}
-              >
-                {page.label}
-              </Link>
-              {children.map((child) => {
-                const childCurrent = pageIsCurrent(child.path, path);
-
-                return (
-                  <Link
-                    key={child.path}
-                    href={child.path}
-                    aria-current={childCurrent ? "page" : undefined}
-                    className={`pl-6 font-display text-xl font-bold leading-none tracking-tight ${
-                      phone ? "" : "sm:pl-10 sm:text-3xl"
-                    } ${childCurrent ? "underline decoration-[3px] underline-offset-8" : ""}`}
-                  >
-                    {child.label}
-                  </Link>
-                );
-              })}
-            </div>
-          );
-        })}
-        <div className="pt-4">
-          <ColorShuffle />
-        </div>
-      </nav>
+      {board && mounted ? createPortal(layer, document.body) : layer}
     </>
   );
 }

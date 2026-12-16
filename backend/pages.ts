@@ -4,7 +4,7 @@ import { artistStatement, thesisStatement } from "@/backend/writing";
 
 /**
  * Every public page, plus the text and pictures shown before anyone publishes a replacement.
- * Adding a page means adding it here. The menu, the editor, and the save route all use this list.
+ * The editor can add more pages. Those are stored in Supabase. This list is the starter set.
  * Thesis is nested under Portfolio in the menu. parent is that menu parent, or null for a top-level page.
  */
 

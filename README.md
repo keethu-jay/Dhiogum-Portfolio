@@ -18,8 +18,10 @@ Until a page is published, it shows the starter text that ships with the project
 1. Open the site. On your own computer that address is `http://localhost:3000`. On the internet it will be the Vercel address.
 2. Go to the page you want to change.
 3. Add `/edit` to the end of the address. For example, the about page becomes `http://localhost:3000/about/edit`. The home page becomes `http://localhost:3000/edit`.
-4. Change the text in the editor. You can also add, remove, or reorder blocks.
-5. Press **Publish**.
+4. Enter the editor password.
+5. Change the text in the editor. You can also add, remove, or reorder blocks. A Hyperlink block adds a link and an extra line. Inside a text block, a link looks like `[words](https://example.com)`. An Update block posts writing, a photo, or a banner. Add a page from the Menu list when you want a place for those posts.
+6. The Menu list at the top of the editor adds a page, moves pages up and down, and shows a Visible switch on each page. Hidden pages stay out of the site menu. Home, About, Inquiries, Portfolio, and Thesis stay on the site. Extra pages can be removed.
+7. Press **Publish**.
 
 Publish saves that page into Supabase. The next time someone opens the normal address, they see the published version. If publish fails, the page is unchanged and a message explains what is missing. The usual causes are listed under "If saving does not work" below.
 
@@ -95,7 +97,7 @@ After it is deployed, editing works the same way: open a page on the live site a
 
 ## Who can change the site
 
-Anyone who can open the site can also open the editor by adding `/edit` to a page address. There is no password on the editor. That is fine while you are the only person who knows the address. Before the site is public, plan on adding a login if strangers should not be able to change the pages.
+Adding `/edit` to a page address asks for a password. That password is stored in Supabase as a hash, not in the website code. After a correct password, this browser can keep editing. The Password link at the top of the editor opens a small page where the password can be changed. Editing still requires a desktop-sized window.
 
 ## How the folders fit together
 

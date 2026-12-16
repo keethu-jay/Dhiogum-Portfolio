@@ -1,28 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { portfolioWorks } from "@/backend/artwork";
-import bench from "@/frontend/components/Firefly_RemoveBackground.png";
-import FlexCarousel from "@/frontend/components/flex-carousel";
-import { useHomeView } from "@/frontend/components/home-view";
-
-/** The home page row. Captions stay as placeholders until real titles are added. */
-const items = portfolioWorks.map((work) => ({
-  src: work.src,
-  alt: work.title,
-  title: `${work.title}, ${work.year}`,
-  subtitle: work.medium,
-}));
-
-/**
- * Opaque pixels sit left of the image center. These ratios put that
- * painted part on the page center, not the transparent canvas.
- */
-const benchOpaque = {
-  x: 152 / 470,
-  y: 285 / 411,
-};
+import { homeReel, type CatalogWork } from "@/backend/artwork";
+import FlexCarousel, { type FlexCarouselHover, type FlexCarouselItem } from "@/frontend/components/flex-carousel";
+import { LiveText } from "@/frontend/components/inline-text";
+import { ReelActions, useReelEdit } from "@/frontend/editor/reel-edit";
 
 /** Faint arrows over the reel until the first drag or scroll. */
 function ScrollHint() {
@@ -51,93 +34,171 @@ function ScrollHint() {
   }
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-4" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-3 sm:px-4" aria-hidden="true">
       <span className="reel-scroll-hint reel-scroll-hint-left">←</span>
       <span className="reel-scroll-hint reel-scroll-hint-right">→</span>
     </div>
   );
 }
 
-function Reel({
-  tilt,
-  captions = true,
-  onIndex,
-}: {
-  tilt?: number;
-  captions?: boolean;
-  onIndex?: (index: number) => void;
-}) {
+/** The home reel, centered on black. It fills the space under the header on any screen size. */
+export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
   const router = useRouter();
+  const reel = useReelEdit();
+  const editing = reel !== null;
+  const [list, setList] = useState<CatalogWork[]>(works ?? []);
+  const [hover, setHover] = useState<FlexCarouselHover | null>(null);
+  const hideTimer = useRef<number | null>(null);
 
-  return (
-    <div className="relative h-full">
-      <FlexCarousel
-        items={items}
-        preset="liquid"
-        intro="rise"
-        cardHeight={captions ? 0.46 : 0.62}
-        gap={12}
-        squeeze={0.2}
-        tilt={tilt}
-        focusOnClick={false}
-        captions={captions}
-        onChange={(index) => onIndex?.(index)}
-        onSelect={(index) => {
-          const work = portfolioWorks[index];
-          if (work) router.push(`/portfolio/work/${work.id}`);
-        }}
-      />
-      <ScrollHint />
-    </div>
-  );
-}
+  useEffect(() => {
+    if (editing || works) {
+      if (works) setList(works);
+      return;
+    }
 
-/** Two home prototypes. Both sit on black. */
-export function HomeCarousel() {
-  const { view } = useHomeView();
-  const [index, setIndex] = useState(0);
-  const work = portfolioWorks[index] ?? portfolioWorks[0];
-  const count = String(portfolioWorks.length).padStart(2, "0");
-  const current = String(index + 1).padStart(2, "0");
+    let cancel = false;
+    fetch("/api/artwork")
+      .then((response) => response.json())
+      .then((body: { works?: CatalogWork[] }) => {
+        if (!cancel && Array.isArray(body.works)) {
+          setList(body.works.filter((item) => item.group === "portfolio"));
+        }
+      })
+      .catch(() => undefined);
 
-  if (view === "contrast") {
+    return () => {
+      cancel = true;
+    };
+  }, [editing, works]);
+
+  useEffect(() => {
+    return () => {
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    };
+  }, []);
+
+  const source = editing && reel ? reel.works : list;
+  const focalId = source.find((item) => item.homeFocal)?.id ?? "two-figures";
+  const [shown, setShown] = useState<CatalogWork[]>([]);
+
+  useEffect(() => {
+    setShown((current) => {
+      const ids = source.map((item) => item.id).join("|");
+      const currentIds = current.map((item) => item.id).join("|");
+      const byId = new Map(source.map((item) => [item.id, item]));
+      if (current.length > 0 && ids === currentIds) {
+        const updated = current.map((item) => byId.get(item.id) ?? item);
+        const focal = updated.find((item) => item.id === focalId) ?? updated.find((item) => item.homeFocal) ?? updated[0];
+        if (!focal || updated[0]?.id === focal.id) return updated;
+        return [focal, ...updated.filter((item) => item.id !== focal.id)];
+      }
+      return homeReel(source);
+    });
+  }, [focalId, source]);
+
+  const items = shown.map((work) => ({
+    src: work.src,
+    alt: work.title,
+    title: work.title,
+    subtitle: work.medium,
+    year: work.year,
+    crop: work.crop,
+  }));
+
+  function showHover(hit: FlexCarouselHover | null) {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    if (hit) {
+      setHover(hit);
+      return;
+    }
+
+    hideTimer.current = window.setTimeout(() => setHover(null), 280);
+  }
+
+  const hovered = hover ? shown[hover.index] : null;
+
+  function facts(work: CatalogWork) {
+    const row = "flex-carousel__title flex-carousel__facts";
+    if (editing && reel) {
+      return (
+        <span className={row}>
+          <LiveText text={work.title} onCommit={(title) => reel.saveCaption(work.id, { title })} />
+          <LiveText text={work.medium} onCommit={(medium) => reel.saveCaption(work.id, { medium })} className="flex-carousel__subtitle" />
+          <LiveText text={work.year} onCommit={(year) => reel.saveCaption(work.id, { year })} />
+        </span>
+      );
+    }
+
     return (
-      <section className="flex min-h-0 flex-1 items-center overflow-hidden bg-black">
-        <div className="w-full" style={{ height: "72%" }}>
-          <Reel tilt={0} />
-        </div>
-      </section>
+      <span className={row}>
+        <span>{work.title}</span>
+        <span className="flex-carousel__subtitle">{work.medium}</span>
+        <span>{work.year}</span>
+      </span>
     );
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-black">
-      <div className="min-h-0 w-full flex-1">
-        <Reel captions={false} onIndex={setIndex} />
-      </div>
-      <div className="z-30 shrink-0 bg-black px-4 py-2 text-center text-[#FAF7F2]">
-        <p className="font-display text-xl font-bold leading-none sm:text-2xl">{work.title}</p>
-        <p className="mt-1 text-base leading-tight">{work.year}</p>
-        <p className="text-base leading-tight">{work.medium}</p>
-        <p className="mt-1 text-sm tracking-wide">
-          {current} / {count}
-        </p>
-      </div>
-      <div className="relative h-24 shrink-0 overflow-hidden">
-        <img
-          src={bench.src}
-          alt=""
-          width={bench.width}
-          height={bench.height}
-          className="pointer-events-none absolute w-[min(22rem,78%)] select-none"
-          style={{
-            left: "50%",
-            bottom: 0,
-            transform: `translate(-${benchOpaque.x * 100}%, ${(1 - benchOpaque.y) * 100}%)`,
-            filter: "brightness(0) invert(1)",
-            opacity: 0.92,
+    <section className="flex min-h-0 flex-1 items-center overflow-hidden bg-background">
+      <div className="relative h-[72%] min-h-64 w-full">
+        {editing && items.length === 0 ? (
+          <div className="flex h-full items-center justify-center">
+            <button
+              type="button"
+              onClick={() => reel?.pickFiles()}
+              className="rounded-full border-[3px] border-muted px-5 py-3 font-display text-xl font-bold"
+            >
+              Add a picture
+            </button>
+          </div>
+        ) : (
+        <FlexCarousel
+          items={items}
+          preset="liquid"
+          intro="rise"
+          cardHeight={0.46}
+          gap={12}
+          squeeze={0.2}
+          tilt={0}
+          focusOnClick={false}
+          selectOffCenter={editing}
+          startIndex={0}
+          captions
+          caption={(item: FlexCarouselItem) => {
+            const work = shown.find((entry) => entry.src === item.src);
+            return work ? facts(work) : null;
+          }}
+          onHover={editing ? showHover : undefined}
+          onSelect={(index) => {
+            const work = shown[index];
+            if (!work) return;
+            if (editing && reel) {
+              reel.select(work.id);
+              return;
+            }
+            router.push(`/portfolio/work/${work.id}?from=${encodeURIComponent("/")}`);
           }}
         />
+        )}
+        {editing && reel && hover && hovered ? (
+          <div
+            className="absolute z-30"
+            style={{ left: hover.x0, top: Math.max(8, hover.y0 + 8) }}
+            onMouseEnter={() => {
+              if (hideTimer.current) window.clearTimeout(hideTimer.current);
+            }}
+            onMouseLeave={() => showHover(null)}
+          >
+            <ReelActions
+              layout="icons"
+              pending={reel.pending}
+              onAdd={reel.pickFiles}
+              onDelete={() => void reel.remove(hovered.id)}
+              onCrop={() => reel.select(hovered.id)}
+            />
+          </div>
+        ) : null}
+        <ScrollHint />
       </div>
     </section>
   );

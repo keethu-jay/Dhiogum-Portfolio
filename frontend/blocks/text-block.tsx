@@ -1,27 +1,194 @@
-import type { TextBlockProps } from "@/backend/content-types";
-import { PageSection } from "@/frontend/components/page-section";
+"use client";
 
-/** A heading and a paragraph. The heading can be the page title or a smaller section title. */
-export function TextBlock({ heading, body, level }: TextBlockProps) {
-  return (
-    <PageSection>
-      {level === "page" ? (
-        <h1 className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
-          {heading}
-        </h1>
+import { useState } from "react";
+import type { CSSProperties } from "react";
+import type { TextBlockProps } from "@/backend/content-types";
+import { paragraphList, plainToInline } from "@/frontend/blocks/rich-text";
+import portrait from "@/frontend/components/about-portrait.jpg";
+import { ContactCard } from "@/frontend/components/contact-card";
+import { EditableWords, InlineRoot } from "@/frontend/components/inline-text";
+import { PageSection } from "@/frontend/components/page-section";
+import { BoxFrame, type BoxGeom } from "@/frontend/editor/box-frame";
+
+const headingFonts: Record<string, string> = {
+  "Clash Display": "var(--font-clash-display), sans-serif",
+  "Space Grotesk": "var(--font-space-grotesk), sans-serif",
+  Georgia: "Georgia, 'Palatino Linotype', Palatino, serif",
+};
+
+/** The size already on the page, until someone types a number. */
+export function headingSizeOf(level: string | undefined, headingSize: unknown) {
+  if (typeof headingSize === "number" && headingSize >= 12 && headingSize <= 200) {
+    return Math.round(headingSize);
+  }
+
+  return level === "section" ? 40 : 68;
+}
+
+export function headingFontOf(headingFont: unknown) {
+  return typeof headingFont === "string" && headingFont in headingFonts ? headingFont : "Clash Display";
+}
+
+const copyClass = "mt-4 max-w-3xl text-lg leading-8 sm:text-xl sm:leading-9 [&_a]:underline";
+
+function RichParagraph({ text, className = "" }: { text: string; className?: string }) {
+  return <p className={`${copyClass} ${className}`} dangerouslySetInnerHTML={{ __html: plainToInline(text) }} />;
+}
+
+type Editing = {
+  onHeading: (heading: string) => void;
+  onBody: (body: string) => void;
+  onStyle: (patch: { headingSize?: number; headingFont?: string; headingColor?: string }) => void;
+  onFrame?: (next: BoxGeom) => void;
+  onRemove?: () => void;
+  selected?: boolean;
+  onSelect?: () => void;
+};
+
+/** A heading and paragraphs. In the editor, double-click the words to type in place. */
+export function TextBlock({
+  heading,
+  body,
+  level,
+  headingSize,
+  headingFont,
+  headingColor,
+  layout,
+  x,
+  y,
+  width,
+  height,
+  editing,
+}: TextBlockProps & { editing?: Editing }) {
+  const about = layout === "about" || heading === "Artist Statement";
+  const thesis = layout === "thesis" || heading.startsWith("Undergraduate Thesis");
+  const size = headingSizeOf(level, headingSize);
+  const font = headingFontOf(headingFont);
+  const headingStyle: CSSProperties = {
+    fontSize: size,
+    fontFamily: headingFonts[font],
+    color: /^#[0-9a-fA-F]{6}$/.test(headingColor ?? "") ? headingColor : undefined,
+  };
+  const shown = thesis ? body.replace(/^Thesis Statement:\s*/i, "") : body;
+  const [focus, setFocus] = useState<number | null>(null);
+  const paragraphs = paragraphList(shown, Boolean(editing));
+  const [first, ...rest] = paragraphs;
+  const headingClass = "font-bold leading-tight tracking-tight text-muted";
+
+  function write(index: number, value: string) {
+    const next = paragraphList(shown, true);
+    next[index] = value;
+    editing?.onBody(next.join("\n\n"));
+  }
+
+  function words(text: string, index: number, className: string) {
+    if (!editing) {
+      return <RichParagraph text={text} className={className} />;
+    }
+
+    return (
+      <EditableWords
+        text={text}
+        className={`${copyClass} ${className}`}
+        autoFocusAt={focus === index ? null : undefined}
+        onCommit={(value) => write(index, value)}
+        onSplit={(before, after) => {
+          const next = paragraphList(shown, true);
+          next.splice(index, 1, before, after);
+          editing.onBody(next.join("\n\n"));
+          setFocus(index + 1);
+        }}
+        onMerge={
+          index > 0
+            ? () => {
+                const next = paragraphList(shown, true);
+                const previous = next[index - 1] ?? "";
+                next.splice(index - 1, 2, `${previous} ${next[index] ?? ""}`.trim());
+                editing.onBody(next.join("\n\n"));
+                setFocus(index - 1);
+              }
+            : undefined
+        }
+      />
+    );
+  }
+
+  const headingNode = thesis ? null : editing ? (
+    <EditableWords
+      heading
+      text={heading}
+      className={headingClass}
+      style={headingStyle}
+      onCommit={editing.onHeading}
+    />
+  ) : level === "page" ? (
+    <h1 className={headingClass} style={headingStyle}>
+      {heading}
+    </h1>
+  ) : (
+    <h2 className={headingClass} style={headingStyle}>
+      {heading}
+    </h2>
+  );
+
+  const bodyCopy = (
+    <>
+      {about ? (
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[11rem_minmax(0,1fr)_16rem]">
+          <img
+            src={portrait.src}
+            alt="Dhiogo Machado"
+            width={portrait.width}
+            height={portrait.height}
+            className="h-auto w-40 sm:w-44"
+          />
+          {first !== undefined && first.length > 0 ? words(first, 0, "mt-0") : editing ? words(first ?? "", 0, "mt-0") : <div />}
+          <ContactCard />
+        </div>
+      ) : null}
+      {(about ? rest : paragraphs).map((paragraph, index) => (
+        <div key={about ? index + 1 : index}>{words(paragraph, about ? index + 1 : index, "")}</div>
+      ))}
+    </>
+  );
+
+  const section = (
+    <PageSection className={about || thesis ? "py-10 sm:py-14" : undefined}>
+      {editing ? (
+        <InlineRoot headingSize={size} headingFont={font} headingColor={headingColor} onStyle={editing.onStyle}>
+          {headingNode}
+          {bodyCopy}
+        </InlineRoot>
       ) : (
-        <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-          {heading}
-        </h2>
+        <>
+          {headingNode}
+          {bodyCopy}
+        </>
       )}
-      {body
-        .split(/\n\s*\n/)
-        .filter((paragraph) => paragraph.trim().length > 0)
-        .map((paragraph, index) => (
-          <p key={index} className="mt-4 max-w-3xl text-lg leading-8 sm:text-xl sm:leading-9">
-            {paragraph.trim()}
-          </p>
-        ))}
     </PageSection>
+  );
+
+  const placed = typeof x === "number" && typeof y === "number" ? { x, y, width: width ?? 720, height: height ?? 320 } : null;
+
+  if (editing?.onFrame && editing.onSelect) {
+    return (
+      <BoxFrame
+        placed={placed}
+        onChange={editing.onFrame}
+        selected={Boolean(editing.selected)}
+        onSelect={editing.onSelect}
+        onRemove={editing.onRemove}
+      >
+        {section}
+      </BoxFrame>
+    );
+  }
+
+  if (!placed) return section;
+
+  return (
+    <div className="absolute z-20 overflow-auto" style={{ left: placed.x, top: placed.y, width: placed.width, height: placed.height }}>
+      {section}
+    </div>
   );
 }

@@ -1,10 +1,20 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { findWork } from "@/backend/artwork";
+import { findStoredWork } from "@/backend/catalog";
+import { loadPage } from "@/backend/load-page";
+import { pageLookProps } from "@/frontend/components/page-look";
+import { ViewPing } from "@/frontend/components/view-ping";
+
+const returnPaths = new Set(["/", "/portfolio", "/portfolio/thesis"]);
+
+function backHref(from: string | string[] | undefined) {
+  const value = Array.isArray(from) ? from[0] : from;
+  return value && returnPaths.has(value) ? value : "/";
+}
 
 /**
- * A single picture. The back button returns to the home page.
+ * A single picture. Back returns to the page that opened it.
  */
 export async function generateMetadata({
   params,
@@ -12,7 +22,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const work = findWork(id);
+  const work = await findStoredWork(id);
 
   return {
     title: work ? `${work.title}, ${work.year}` : "Picture",
@@ -21,34 +31,48 @@ export async function generateMetadata({
 
 export default async function WorkPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const { id } = await params;
-  const work = findWork(id);
+  const { from } = await searchParams;
+  const work = await findStoredWork(id);
 
   if (!work) {
     notFound();
   }
 
+  const portfolio = await loadPage("/portfolio");
+  const appearance = pageLookProps(portfolio?.root.props?.look);
+
   return (
-    <main className="flex min-h-svh flex-col bg-black text-[#FAF7F2]">
+    <main className={`flex min-h-svh flex-col bg-background text-foreground ${appearance.className}`} style={appearance.style}>
+      <ViewPing />
       <div className="p-4 sm:p-6">
         <Link
-          href="/"
-          className="inline-block border-[3px] border-[#FAF7F2] px-4 py-2 font-display text-lg font-bold"
+          href={backHref(from)}
+          className="inline-block border-[3px] border-muted px-4 py-2 font-display text-lg font-bold text-foreground"
         >
           Back
         </Link>
       </div>
-      <div className="flex flex-1 items-center justify-center px-4 pb-8">
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-8 lg:flex-row lg:items-center lg:gap-8 lg:px-10">
         <img
           src={work.src}
           alt={`${work.title}, ${work.year}`}
           width={work.width}
           height={work.height}
-          className="max-h-[calc(100svh-8rem)] w-auto max-w-full object-contain"
+          className="max-h-[calc(100svh-12rem)] w-auto max-w-full object-contain lg:max-w-[calc(100%-18rem)]"
         />
+        <div className="flex w-full max-w-xs shrink-0 flex-col gap-3">
+          <p className="border-[3px] border-muted bg-muted px-4 py-4 font-display text-2xl font-bold leading-tight text-ink">
+            {work.title}
+          </p>
+          <p className="border-[3px] border-panel bg-panel px-4 py-4 text-xl font-bold">{work.medium}</p>
+          <p className="border-[3px] border-accent bg-accent px-4 py-4 text-xl font-bold text-accent-foreground">{work.year}</p>
+        </div>
       </div>
     </main>
   );

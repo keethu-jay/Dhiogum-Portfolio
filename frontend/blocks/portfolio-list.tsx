@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { PortfolioListProps } from "@/backend/content-types";
+import type { Artwork, PortfolioListProps } from "@/backend/content-types";
+import { LiveText } from "@/frontend/components/inline-text";
 import { PageSection } from "@/frontend/components/page-section";
 
 /** A gallery of works. One column for a few large pictures, two columns for the full portfolio. */
@@ -10,24 +11,40 @@ export function PortfolioList({
   linkLabel,
   linkHref,
   works = [],
-}: PortfolioListProps) {
+  editing,
+}: PortfolioListProps & { editing?: (patch: Partial<PortfolioListProps>) => void }) {
+  function writeWork(index: number, patch: Partial<Artwork>) {
+    if (!editing) return;
+    editing({ works: works.map((work, place) => (place === index ? { ...work, ...patch } : work)) });
+  }
   return (
     <PageSection className="py-12 sm:py-16">
-      {heading ? (
-        <h1 className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
-          {heading}
-        </h1>
+      {heading || editing ? (
+        <LiveText
+          as="h1"
+          text={heading}
+          onCommit={editing ? (value) => editing({ heading: value }) : undefined}
+          className="block font-display text-4xl font-bold leading-tight tracking-tight sm:text-6xl"
+        />
       ) : null}
-      {intro ? (
-        <p className="mt-4 max-w-xl whitespace-pre-wrap text-xl leading-9 text-muted">
-          {intro}
-        </p>
+      {intro || editing ? (
+        <LiveText
+          as="p"
+          text={intro}
+          onCommit={editing ? (value) => editing({ intro: value }) : undefined}
+          className="mt-4 block max-w-xl whitespace-pre-wrap text-xl leading-9 text-muted"
+        />
       ) : null}
-      {linkLabel && linkHref ? (
-        <Link href={linkHref} className="mt-6 inline-block max-w-full font-display text-2xl font-bold leading-snug underline sm:text-3xl">
-          {linkLabel}
+      {linkLabel || editing ? (
+        <Link
+          href={linkHref || "/"}
+          onClick={editing ? (event) => event.preventDefault() : undefined}
+          className="mt-6 inline-block max-w-full font-display text-2xl font-bold leading-snug underline sm:text-3xl"
+        >
+          <LiveText text={linkLabel} onCommit={editing ? (value) => editing({ linkLabel: value }) : undefined} />
         </Link>
       ) : null}
+      {editing ? <LiveText as="p" text={linkHref} onCommit={(value) => editing({ linkHref: value })} className="mt-2 block text-sm underline" /> : null}
       {works.length > 0 ? (
         <ul
           className={`grid gap-x-8 gap-y-12 ${heading || intro || linkLabel ? "mt-10" : ""} ${
@@ -45,9 +62,13 @@ export function PortfolioList({
               ) : null}
               <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-lg">
                 <span className="font-display font-bold">
-                  {work.title}, {work.year}
+                  <LiveText text={work.title} onCommit={editing ? (value) => writeWork(index, { title: value }) : undefined} />
+                  {", "}
+                  <LiveText text={work.year} onCommit={editing ? (value) => writeWork(index, { year: value }) : undefined} />
                 </span>
-                {work.medium ? <span className="text-muted">{work.medium}</span> : null}
+                {work.medium || editing ? (
+                  <LiveText text={work.medium} onCommit={editing ? (value) => writeWork(index, { medium: value }) : undefined} className="text-muted" />
+                ) : null}
               </div>
             </li>
           ))}

@@ -1,19 +1,21 @@
 import { inquiryLimits } from "@/backend/content-types";
-import { canPublish, getSupabase, isMissingTable } from "@/backend/supabase";
+import { addInquiry, readMailMode } from "@/backend/inquiry-log";
+import { sendInquiryEmail } from "@/backend/send-inquiry";
+import { canPublish, getSupabase } from "@/backend/supabase";
 
 /**
- * Stores one inquiry.
- * The form in the browser checks the fields too. This check is the one that counts,
- * because anyone can send a request straight to the save address.
+ * Emails one inquiry, then stores a copy when the inquiries table exists.
+ * Name and email are required. Up to three small pictures can be attached.
  */
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const maxFile = 2_000_000;
 
 export type SaveInquiryResult =
   | { ok: true }
   | { ok: false; status: number; error: string };
 
-function readText(value: unknown, max: number) {
+function readText(value: FormDataEntryValue | null, max: number) {
   if (typeof value !== "string") {
     return "";
   }
@@ -21,57 +23,60 @@ function readText(value: unknown, max: number) {
   return value.trim().slice(0, max);
 }
 
-function readRecord(input: unknown) {
-  if (!input || typeof input !== "object") {
-    return {};
-  }
-
-  return input as { name?: unknown; email?: unknown; message?: unknown };
-}
-
-export async function saveInquiry(input: unknown): Promise<SaveInquiryResult> {
+export async function saveInquiry(form: FormData): Promise<SaveInquiryResult> {
   if (!canPublish()) {
     return {
       ok: false,
       status: 503,
-      error:
-        "Inquiries are not being saved yet. Add the Supabase URL and secret key to .env.",
+      error: "Inquiries are not being sent yet. Add the Supabase URL and secret key to .env.",
     };
   }
 
-  const payload = readRecord(input);
-  const name = readText(payload.name, inquiryLimits.name);
-  const email = readText(payload.email, inquiryLimits.email);
-  const message = readText(payload.message, inquiryLimits.message);
+  const name = readText(form.get("name"), inquiryLimits.name);
+  const email = readText(form.get("email"), inquiryLimits.email);
+  const message = readText(form.get("message"), inquiryLimits.message);
 
-  if (!name || !emailPattern.test(email) || message.length < 2) {
+  if (!name || !emailPattern.test(email)) {
     return {
       ok: false,
       status: 400,
-      error: "Add a name, a valid email, and a short message.",
+      error: "Add your name and a valid email.",
     };
   }
 
-  const supabase = getSupabase();
-
-  if (!supabase) {
-    return { ok: false, status: 503, error: "Supabase is not configured." };
+  const files = form.getAll("files").filter((item): item is File => item instanceof File && item.size > 0);
+  if (files.length > 3) {
+    return { ok: false, status: 400, error: "Attach up to 3 pictures." };
   }
 
-  const { error } = await supabase.from("inquiries").insert({
+  for (const file of files) {
+    if (!file.type.startsWith("image/")) {
+      return { ok: false, status: 400, error: "Attach picture files only." };
+    }
+
+    if (file.size > maxFile) {
+      return { ok: false, status: 400, error: "Each picture should be smaller than 2 MB." };
+    }
+  }
+
+  const stored = await addInquiry({
+    id: crypto.randomUUID(),
     name,
     email,
     message,
+    createdAt: new Date().toISOString(),
+    files: files.map((file) => file.name),
   });
 
-  if (error) {
-    return {
-      ok: false,
-      status: 500,
-      error: isMissingTable(error.code)
-        ? "The inquiries table is missing. Run backend/database.sql in the Supabase SQL editor."
-        : "The message could not be saved.",
-    };
+  const supabase = getSupabase();
+  if (supabase) {
+    await supabase.from("inquiries").insert({ name, email, message });
+  }
+
+  const mode = await readMailMode();
+  const mailed = await sendInquiryEmail({ name, email, message, files, mode });
+  if (!stored && !mailed.ok) {
+    return { ok: false, status: 502, error: mailed.error };
   }
 
   return { ok: true };
