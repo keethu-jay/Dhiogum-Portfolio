@@ -69,7 +69,7 @@ export type CatalogWork = SizedArtwork & {
   album?: AlbumSettings;
   /** Place in the portfolio grid. Missing values keep the saved list order. */
   order?: number;
-  /** The home reel opens on this picture. Only one portfolio picture is marked. */
+  /** The home reel opens on this picture. Only one picture is marked. */
   homeFocal?: boolean;
 };
 
@@ -93,13 +93,16 @@ function shuffle<T>(items: T[], random: () => number) {
   return next;
 }
 
-/** Home reel: the focal picture first, then the others in a random order. */
+/** Home reel: every artwork, thesis included. The focal picture comes first, then the others in a random order. */
 export function homeReel(works: CatalogWork[], random: () => number = Math.random) {
-  const portfolio = portfolioOrder(works);
-  const marked = portfolio.find((item) => item.homeFocal);
-  const focal = marked ?? portfolio.find((item) => item.id === "two-figures") ?? portfolio[0];
-  if (!focal) return portfolio;
-  return [focal, ...shuffle(portfolio.filter((item) => item.id !== focal.id), random)];
+  const ordered = works
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => (a.item.order ?? a.index) - (b.item.order ?? b.index) || a.index - b.index)
+    .map((entry) => entry.item);
+  const marked = ordered.find((item) => item.homeFocal);
+  const focal = marked ?? ordered.find((item) => item.id === "two-figures") ?? ordered[0];
+  if (!focal) return ordered;
+  return [focal, ...shuffle(ordered.filter((item) => item.id !== focal.id), random)];
 }
 
 /** The pictures shipped with the site, before anyone adds or removes one. */

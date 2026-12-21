@@ -3,6 +3,7 @@
 import type { Data } from "@puckeditor/core";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { CatalogWork } from "@/backend/artwork";
 import type { PageLook } from "@/backend/content-types";
 import type { SiteCopy } from "@/backend/site-words";
 import type { MenuItem } from "@/backend/menu";
@@ -67,11 +68,13 @@ export function Editor({
   data,
   menu,
   copy,
+  works = [],
 }: {
   path: string;
   data: Data;
   menu: MenuItem[];
   copy: SiteCopy;
+  works?: CatalogWork[];
 }) {
   const [desktop, setDesktop] = useState<boolean | null>(null);
   const [save, setSave] = useState<SaveNote>({ phase: "idle", label: "" });
@@ -479,7 +482,7 @@ export function Editor({
         </span>
       </nav>
       {path === "/" ? (
-        <ReelEditProvider>
+        <ReelEditProvider initial={works}>
           <div className="flex min-h-0 flex-1">
             {canvas}
             {side(

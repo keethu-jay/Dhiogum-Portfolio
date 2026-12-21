@@ -59,7 +59,7 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
       .then((response) => response.json())
       .then((body: { works?: CatalogWork[] }) => {
         if (!cancel && Array.isArray(body.works)) {
-          setFetched(body.works.filter((item) => item.group === "portfolio"));
+          setFetched(body.works);
         }
       })
       .catch(() => undefined);
@@ -110,7 +110,8 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
     // Moving onto the menu makes the reel report "no hover" a frame later. Ignore that while the pointer is on the menu, and don't slide the menu out from under the pointer.
     if (overMenu.current) return;
     if (hit) {
-      setHover(hit);
+      // Keep the menu where it first opened. The reel can still drift a little, and a moving menu slips out from under the pointer.
+      setHover((current) => (current && current.index === hit.index ? current : hit));
       return;
     }
 
@@ -132,43 +133,34 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
     if (editing && reel) {
       return (
         <span className={row}>
-          <span className="flex-carousel__line">
-            <span>
-              <LiveText text={work.title} onCommit={(title) => reel.saveCaption(work.id, { title })} />
-              ,
-            </span>
-            <LiveText text={work.year} onCommit={(year) => reel.saveCaption(work.id, { year })} />
-          </span>
+          <LiveText text={work.title} onCommit={(title) => reel.saveCaption(work.id, { title })} className="flex-carousel__line" />
           <LiveText text={work.medium} onCommit={(medium) => reel.saveCaption(work.id, { medium })} className="flex-carousel__subtitle" />
+          <LiveText text={work.year} onCommit={(year) => reel.saveCaption(work.id, { year })} className="flex-carousel__subtitle" />
         </span>
       );
     }
 
     return (
       <span className={row}>
-        <span className="flex-carousel__line">
-          <span>{work.title},</span>
-          <span>{work.year}</span>
-        </span>
+        <span className="flex-carousel__line">{work.title}</span>
         <span className="flex-carousel__subtitle">{work.medium}</span>
+        <span className="flex-carousel__subtitle">{work.year}</span>
       </span>
     );
   }
 
+  if (source.length === 0 && (!editing || reel?.ready)) {
+    if (!editing) return null;
+    return (
+      <section className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-background">
+        <p className="font-display text-xl font-bold">No pictures yet</p>
+      </section>
+    );
+  }
+
   return (
-    <section className="flex min-h-0 flex-1 items-center overflow-hidden bg-background">
-      <div className="relative h-[72%] min-h-64 w-full">
-        {editing && items.length === 0 ? (
-          <div className="flex h-full items-center justify-center">
-            <button
-              type="button"
-              onClick={() => reel?.pickFiles()}
-              className="rounded-full border-[3px] border-muted px-5 py-3 font-display text-xl font-bold"
-            >
-              Add a picture
-            </button>
-          </div>
-        ) : (
+    <section className="flex min-h-0 flex-1 overflow-hidden bg-background">
+      <div className="relative h-full min-h-0 w-full">
         <FlexCarousel
           items={items}
           preset="liquid"
@@ -197,13 +189,14 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
             router.push(`/portfolio/work/${work.id}?from=${encodeURIComponent("/")}`);
           }}
         />
-        )}
         {editing && reel && hover && hovered ? (
           <div
             className="absolute z-30"
             style={{ left: hover.x0, top: Math.max(8, hover.y0 + 8) }}
             onMouseEnter={() => holdMenu(true)}
             onMouseLeave={() => holdMenu(false)}
+            onPointerEnter={() => holdMenu(true)}
+            onPointerLeave={() => holdMenu(false)}
             onFocus={() => holdMenu(true)}
             onBlur={(event) => {
               const next = event.relatedTarget;

@@ -7,6 +7,7 @@ import { ReplacePicture } from "@/frontend/editor/replace-picture";
 
 type ReelEditValue = {
   works: CatalogWork[];
+  ready: boolean;
   selectedId: string | null;
   pending: boolean;
   error: string;
@@ -27,8 +28,9 @@ export function useReelEdit() {
 }
 
 /** Picture add, delete, and crop for the home reel in the editor. */
-export function ReelEditProvider({ children }: { children: ReactNode }) {
-  const [works, setWorks] = useState<CatalogWork[]>([]);
+export function ReelEditProvider({ children, initial = [] }: { children: ReactNode; initial?: CatalogWork[] }) {
+  const [works, setWorks] = useState<CatalogWork[]>(initial);
+  const [ready, setReady] = useState(initial.length > 0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -47,11 +49,15 @@ export function ReelEditProvider({ children }: { children: ReactNode }) {
       .then((response) => response.json())
       .then((body: { works?: CatalogWork[] }) => {
         if (!cancel && Array.isArray(body.works)) {
-          setWorks(body.works.filter((item) => item.group === "portfolio"));
+          setWorks(body.works);
         }
+        if (!cancel) setReady(true);
       })
       .catch(() => {
-        if (!cancel) setError("The pictures could not be loaded.");
+        if (!cancel) {
+          setError("The pictures could not be loaded.");
+          setReady(true);
+        }
       });
 
     return () => {
@@ -85,7 +91,7 @@ export function ReelEditProvider({ children }: { children: ReactNode }) {
           setError(payload?.error ?? "That picture could not be added.");
           break;
         }
-        latest = payload.works.filter((item) => item.group === "portfolio");
+        latest = payload.works;
         setWorks(latest);
       } catch {
         setError("That picture could not be added.");
@@ -114,7 +120,7 @@ export function ReelEditProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setWorks(payload.works.filter((item) => item.group === "portfolio"));
+    setWorks(payload.works);
     setSelectedId((current) => (current === id ? null : current));
   }
 
@@ -165,6 +171,7 @@ export function ReelEditProvider({ children }: { children: ReactNode }) {
     <ReelEditContext.Provider
       value={{
         works,
+        ready,
         selectedId,
         pending,
         error,

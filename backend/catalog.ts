@@ -1,19 +1,17 @@
-import { defaultCatalog, type CatalogWork } from "@/backend/artwork";
-import { readArtworkRows, seedArtworks, writeArtworkRows } from "@/backend/db/artworks";
+import type { CatalogWork } from "@/backend/artwork";
+import { readArtworkRows, writeArtworkRows } from "@/backend/db/artworks";
 import { writeBackup } from "@/backend/backup";
+import { picturesFromRead } from "@/backend/pictures-from-read.mjs";
 
 /**
  * The live picture list. Each picture is one row in artworks.
- * An empty table is filled from the built-in pictures so a fresh project looks the same.
+ * The table is filled once by backend/migrate-tables.mjs. An empty table stays empty.
  */
 
-export async function loadCatalog(): Promise<CatalogWork[]> {
-  const rows = await readArtworkRows();
-  if (rows === "missing" || rows === "error") return defaultCatalog();
-  if (rows.length > 0) return rows;
+export { picturesFromRead };
 
-  const seeded = await seedArtworks(defaultCatalog());
-  return Array.isArray(seeded) && seeded.length > 0 ? seeded : defaultCatalog();
+export async function loadCatalog(): Promise<CatalogWork[]> {
+  return picturesFromRead(await readArtworkRows()) as CatalogWork[];
 }
 
 export async function findStoredWork(id: string) {

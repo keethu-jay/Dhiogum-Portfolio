@@ -206,7 +206,7 @@ export async function PATCH(request: Request) {
     }
     const next = works.map((item) => ({
       ...item,
-      homeFocal: item.group === "portfolio" && item.id === body.homeFocalId,
+      homeFocal: item.id === body.homeFocalId,
     }));
     const stored = await saveCatalog(next);
     if (stored) return NextResponse.json({ error: stored }, { status: 500 });

@@ -65,7 +65,7 @@ export async function PublishedPage({ path }: { path: string }) {
   return (
     <SiteCopyProvider initial={copy}>
     <SiteShell path={path} menu={menu} className={appearance.className} style={appearance.style}>
-      {path === "/" ? <HomeCarousel works={catalog.filter((item) => item.group === "portfolio")} /> : null}
+      {path === "/" ? <HomeCarousel works={catalog} /> : null}
       {path === "/portfolio" ? <PortfolioAlbum works={catalog} /> : null}
       {path === "/portfolio/thesis" ? (
         <ThesisSlideshow

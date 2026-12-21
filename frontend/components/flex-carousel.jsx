@@ -1019,7 +1019,10 @@ const FlexCarousel = ({
 
     const localPoint = e => {
       const rect = container.getBoundingClientRect();
-      return [e.clientX - rect.left, e.clientY - rect.top];
+      // The editor board is CSS-scaled. Picture bounds use layout pixels, so pointer coords must too.
+      const scaleX = rect.width / Math.max(1, container.clientWidth);
+      const scaleY = rect.height / Math.max(1, container.clientHeight);
+      return [(e.clientX - rect.left) / scaleX, (e.clientY - rect.top) / scaleY];
     };
 
     const onPointerDown = e => {
@@ -1224,6 +1227,8 @@ const FlexCarousel = ({
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       start();
@@ -1247,6 +1252,8 @@ const FlexCarousel = ({
       engineRef.current = null;
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', resize);
       intersectionObserver.disconnect();
       container.removeEventListener('pointerdown', onPointerDown);
       container.removeEventListener('pointermove', onPointerMove);

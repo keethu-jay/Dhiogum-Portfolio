@@ -40,7 +40,7 @@ export function SiteShell({
     path === "/"
       ? board
         ? "flex h-[900px] flex-col overflow-hidden"
-        : "flex h-svh flex-col overflow-hidden"
+        : "flex h-dvh flex-col overflow-hidden"
       : board
         ? "flex min-h-[900px] flex-1 flex-col"
         : "flex min-h-full flex-1 flex-col";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { findStoredWork } from "@/backend/catalog";
+import { findStoredWork, loadCatalog } from "@/backend/catalog";
 import { editorIsSignedIn } from "@/backend/editor-auth";
 import { loadPage } from "@/backend/load-page";
 import { loadMenu } from "@/backend/menu";
@@ -70,7 +70,8 @@ export default async function Page({
     notFound();
   }
 
-  return <Editor path={path} data={data} menu={await loadMenu()} copy={await readSiteCopy()} />;
+  const works = path === "/" || path === "/portfolio" || path === "/portfolio/thesis" ? await loadCatalog() : [];
+  return <Editor path={path} data={data} menu={await loadMenu()} copy={await readSiteCopy()} works={works} />;
 }
 
 export const dynamic = "force-dynamic";

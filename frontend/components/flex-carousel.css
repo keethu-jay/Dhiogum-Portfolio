@@ -92,11 +92,8 @@
 }
 
 .flex-carousel__line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 0.35rem;
+  display: block;
+  max-width: 100%;
 }
 
 .flex-carousel__subtitle,
