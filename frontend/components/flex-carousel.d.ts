@@ -42,6 +42,7 @@ type FlexCarouselProps = {
   interval?: number;
   startIndex?: number;
   captions?: boolean;
+  showCount?: boolean;
   caption?: (item: FlexCarouselItem, index: number) => ReactNode;
   captureWheel?: boolean;
   onChange?: (index: number, item: FlexCarouselItem) => void;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { MenuItem } from "@/backend/menu";
 import { SiteWords, useSiteCopy } from "@/frontend/components/site-copy";
@@ -43,28 +43,29 @@ export function SiteMenu({
   const clicks = useRef(0);
   const wait = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
   const [tone, setTone] = useState<CSSProperties>({});
+  const [seenPath, setSeenPath] = useState(path);
+  if (seenPath !== path) {
+    setSeenPath(path);
+    setOpen(false);
+  }
   const pages = menu.filter((page) => page.parent === null && page.visible);
   const count = pages.length;
   const titleSize = count >= 8 ? "text-xl sm:text-2xl" : count >= 6 ? "text-2xl sm:text-3xl" : count >= 4 ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl";
   const childSize = count >= 6 ? "text-base sm:text-xl" : "text-xl sm:text-3xl";
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [path]);
-
-  useEffect(() => {
-    if (!open || !board || !buttonRef.current) return;
+  function readTone() {
+    if (!board || !buttonRef.current) return;
     const style = getComputedStyle(buttonRef.current);
     const accent = style.getPropertyValue("--accent").trim() || "#a8380f";
     const ink = style.getPropertyValue("--accent-foreground").trim() || "#faf7f2";
     setTone({ background: accent, color: ink, ["--accent" as string]: accent, ["--accent-foreground" as string]: ink });
-  }, [board, open]);
+  }
 
   function arm(pagePath: string) {
     clicks.current += 1;
@@ -176,7 +177,10 @@ export function SiteMenu({
         type="button"
         aria-expanded={open}
         aria-controls="site-menu"
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          readTone();
+          setOpen((current) => !current);
+        }}
         className="relative z-50 inline-flex items-center gap-3 bg-background px-2 py-1 font-display text-lg font-bold sm:text-xl"
       >
         <span className="sr-only">{open ? "Close menu" : "Menu"}</span>

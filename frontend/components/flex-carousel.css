@@ -50,7 +50,8 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(50% + var(--flex-carousel-half) * var(--flex-carousel-lift, 1) + 22px);
+  top: auto;
+  bottom: 0.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -90,6 +91,14 @@
   overflow-wrap: anywhere;
 }
 
+.flex-carousel__line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
 .flex-carousel__subtitle,
 .flex-carousel__count {
   color: var(--muted);
@@ -97,19 +106,18 @@
 
 .flex-carousel__subtitle {
   font-family: var(--font-space-grotesk), sans-serif;
-  font-size: 1.15rem;
+  font-size: 0.95rem;
   font-weight: 500;
 }
 
 @media (max-width: 640px), (max-height: 760px) {
-  .flex-carousel__caption {
-    top: auto;
-    bottom: 0.35rem;
-  }
-
   .flex-carousel__title {
     font-size: 1.05rem;
     line-height: 1.25;
+  }
+
+  .flex-carousel__subtitle {
+    font-size: 0.85rem;
   }
 }
 

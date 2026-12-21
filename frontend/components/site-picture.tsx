@@ -1,0 +1,142 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { shrinkPicture } from "@/frontend/components/shrink-picture";
+
+type SiteImage = {
+  key: string;
+  imageUrl: string;
+  alt: string;
+  crop: { x: number; y: number; zoom: number } | null;
+};
+
+/** A site picture that can be replaced, cropped, or removed in the editor. */
+export function SitePicture({
+  imageKey,
+  editing = false,
+  className = "",
+}: {
+  imageKey: string;
+  editing?: boolean;
+  className?: string;
+}) {
+  const [image, setImage] = useState<SiteImage | null>(null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [retry, setRetry] = useState<File | null>(null);
+
+  useEffect(() => {
+    let cancel = false;
+    fetch("/api/site-images")
+      .then((response) => response.json())
+      .then((body: { images?: SiteImage[] }) => {
+        if (!cancel) setImage(body.images?.find((item) => item.key === imageKey) ?? null);
+      })
+      .catch(() => {
+        if (!cancel) setError("The picture could not be loaded.");
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [imageKey]);
+
+  async function upload(file: File) {
+    setPending(true);
+    setError("");
+    try {
+      const shrunk = await shrinkPicture(file);
+      const body = new FormData();
+      body.set("key", imageKey);
+      body.set("file", shrunk.file);
+      const response = await fetch("/api/site-images", { method: "POST", body });
+      const payload = (await response.json().catch(() => null)) as { image?: SiteImage; error?: string } | null;
+      if (!response.ok || !payload?.image) {
+        setRetry(file);
+        setError(payload?.error ?? "The picture could not be stored. It is still here so you can try again.");
+      } else {
+        setImage(payload.image);
+        setRetry(null);
+      }
+    } catch {
+      setRetry(file);
+      setError("The picture could not be stored. It is still here so you can try again.");
+    }
+    setPending(false);
+  }
+
+  async function remove() {
+    setPending(true);
+    const response = await fetch("/api/site-images", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: imageKey, remove: true }),
+    });
+    const payload = (await response.json().catch(() => null)) as { image?: SiteImage; error?: string } | null;
+    setPending(false);
+    if (!response.ok || !payload?.image) {
+      setError(payload?.error ?? "That picture could not be removed.");
+      return;
+    }
+    setImage(payload.image);
+  }
+
+  async function crop() {
+    const zoom = Number(window.prompt("Zoom, from 1 to 3", String(image?.crop?.zoom ?? 1)));
+    if (!Number.isFinite(zoom)) return;
+    const response = await fetch("/api/site-images", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: imageKey, crop: { x: 0.5, y: 0.5, zoom: Math.min(3, Math.max(1, zoom)) } }),
+    });
+    const payload = (await response.json().catch(() => null)) as { image?: SiteImage } | null;
+    if (payload?.image) setImage(payload.image);
+  }
+
+  const shown = image?.imageUrl ? image : null;
+  const cropStyle = shown?.crop
+    ? { objectFit: "cover" as const, objectPosition: `${shown.crop.x * 100}% ${shown.crop.y * 100}%`, transform: `scale(${shown.crop.zoom})` }
+    : undefined;
+
+  if (!shown && !editing) return null;
+
+  return (
+    <div className="flex flex-col gap-2">
+      {shown ? (
+        <img src={shown.imageUrl} alt={shown.alt} className={className} style={cropStyle} />
+      ) : null}
+      {editing ? (
+        <div className="flex flex-wrap gap-2">
+          <label className="cursor-pointer border-[3px] border-muted px-3 py-1 text-sm font-bold">
+            {shown ? "Replace" : "Add picture"}
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void upload(file);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          {shown ? (
+            <>
+              <button type="button" className="border-[3px] border-muted px-3 py-1 text-sm font-bold" onClick={() => void crop()} disabled={pending}>
+                Crop
+              </button>
+              <button type="button" className="border-[3px] border-muted px-3 py-1 text-sm font-bold" onClick={() => void remove()} disabled={pending}>
+                Delete
+              </button>
+            </>
+          ) : null}
+          {retry ? (
+            <button type="button" className="border-[3px] border-muted px-3 py-1 text-sm font-bold" onClick={() => void upload(retry)} disabled={pending}>
+              Retry
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {error ? <p className="text-sm">{error}</p> : null}
+    </div>
+  );
+}

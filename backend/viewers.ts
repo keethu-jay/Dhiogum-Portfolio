@@ -2,11 +2,8 @@ import { getSupabase } from "@/backend/supabase";
 
 /**
  * Unique browsers that have opened the public site.
- * count is the full total. days and pages are the visits recorded with a date.
+ * The database adds each visit in one statement, so two visits cannot overwrite each other.
  */
-
-const bucket = "site";
-const file = "viewers.json";
 
 export type ViewerLog = {
   count: number;
@@ -20,28 +17,21 @@ function asCount(value: unknown) {
   return typeof value === "number" && value > 0 ? Math.floor(value) : 0;
 }
 
-function asMap(value: unknown) {
-  if (!value || typeof value !== "object") return {};
-  const next: Record<string, number> = {};
-  for (const [key, count] of Object.entries(value)) {
-    if (asCount(count) > 0 && key.length < 80) next[key] = asCount(count);
-  }
-  return next;
-}
-
 export async function readViewerLog(): Promise<ViewerLog> {
   const supabase = getSupabase();
   if (!supabase) return empty;
+  const { data, error } = await supabase.from("visit_counts").select("key, count");
+  if (error || !data) return empty;
 
-  const downloaded = await supabase.storage.from(bucket).download(file);
-  if (downloaded.error) return empty;
-
-  try {
-    const parsed = JSON.parse(await downloaded.data.text()) as { count?: unknown; days?: unknown; pages?: unknown };
-    return { count: asCount(parsed.count), days: asMap(parsed.days), pages: asMap(parsed.pages) };
-  } catch {
-    return empty;
+  const log: ViewerLog = { count: 0, days: {}, pages: {} };
+  for (const row of data) {
+    const key = String(row.key);
+    const count = asCount(row.count);
+    if (key === "total") log.count = count;
+    else if (key.startsWith("day:")) log.days[key.slice(4)] = count;
+    else if (key.startsWith("page:")) log.pages[key.slice(5)] = count;
   }
+  return log;
 }
 
 export async function readViewerCount() {
@@ -51,24 +41,9 @@ export async function readViewerCount() {
 export async function countViewer(path = "/") {
   const supabase = getSupabase();
   if (!supabase) return 0;
-
-  const created = await supabase.storage.createBucket(bucket, { public: false });
-  if (created.error && !/already exists/i.test(created.error.message)) {
-    return readViewerCount();
-  }
-
-  const log = await readViewerLog();
   const day = new Date().toISOString().slice(0, 10);
   const page = /^\/[a-z0-9/-]*$/.test(path) && path.length < 80 ? path : "/";
-  const next: ViewerLog = {
-    count: log.count + 1,
-    days: { ...log.days, [day]: (log.days[day] ?? 0) + 1 },
-    pages: { ...log.pages, [page]: (log.pages[page] ?? 0) + 1 },
-  };
-  const uploaded = await supabase.storage.from(bucket).upload(file, JSON.stringify(next), {
-    upsert: true,
-    contentType: "application/json",
-  });
-
-  return uploaded.error ? log.count : next.count;
+  const bumped = await supabase.rpc("bump_visit", { p_day: day, p_page: page });
+  if (!bumped.error && typeof bumped.data === "number") return bumped.data;
+  return readViewerCount();
 }

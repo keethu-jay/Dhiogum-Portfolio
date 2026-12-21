@@ -32,6 +32,12 @@ export function ThesisSlideshow({
   const frameRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [list, setList] = useState<CatalogWork[]>(works ?? []);
+  const workKey = (works ?? []).map((item) => `${item.id}\t${item.title}\t${item.src}`).join("|");
+  const [seenWorks, setSeenWorks] = useState(workKey);
+  if (works && seenWorks !== workKey) {
+    setSeenWorks(workKey);
+    setList(works);
+  }
   const count = list.length;
   const current = list[index];
   const shared = list.find((item) => item.album?.frame) ?? current;
@@ -39,10 +45,7 @@ export function ThesisSlideshow({
   const border = shared ? borderOf(shared) : { color: "var(--panel)", width: 10 };
 
   useEffect(() => {
-    if (works) {
-      setList(works);
-      return;
-    }
+    if (works) return;
 
     let cancel = false;
     fetch("/api/artwork")

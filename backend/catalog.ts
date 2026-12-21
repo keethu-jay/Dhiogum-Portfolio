@@ -1,55 +1,19 @@
 import { defaultCatalog, type CatalogWork } from "@/backend/artwork";
-import { getSupabase } from "@/backend/supabase";
+import { readArtworkRows, seedArtworks, writeArtworkRows } from "@/backend/db/artworks";
+import { writeBackup } from "@/backend/backup";
 
 /**
- * The live picture list. New uploads and caption edits are stored in Supabase
- * as one file, so the grid can change without a database table.
- * If that file is not there yet, the site uses the pictures it shipped with.
+ * The live picture list. Each picture is one row in artworks.
+ * An empty table is filled from the built-in pictures so a fresh project looks the same.
  */
 
-const bucket = "artwork";
-const file = "catalog.json";
-
-function isWork(value: unknown): value is CatalogWork {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-
-  const item = value as CatalogWork;
-  return (
-    typeof item.id === "string" &&
-    typeof item.src === "string" &&
-    (item.src.startsWith("/") || item.src.startsWith("https://")) &&
-    typeof item.title === "string" &&
-    typeof item.year === "string" &&
-    typeof item.medium === "string" &&
-    typeof item.width === "number" &&
-    typeof item.height === "number" &&
-    (item.group === "portfolio" || item.group === "thesis")
-  );
-}
-
 export async function loadCatalog(): Promise<CatalogWork[]> {
-  const supabase = getSupabase();
-  if (!supabase) {
-    return defaultCatalog();
-  }
+  const rows = await readArtworkRows();
+  if (rows === "missing" || rows === "error") return defaultCatalog();
+  if (rows.length > 0) return rows;
 
-  const downloaded = await supabase.storage.from(bucket).download(file);
-  if (downloaded.error) {
-    return defaultCatalog();
-  }
-
-  try {
-    const parsed = JSON.parse(await downloaded.data.text()) as { works?: unknown };
-    if (!Array.isArray(parsed.works)) {
-      return defaultCatalog();
-    }
-
-    return parsed.works.filter(isWork);
-  } catch {
-    return defaultCatalog();
-  }
+  const seeded = await seedArtworks(defaultCatalog());
+  return Array.isArray(seeded) && seeded.length > 0 ? seeded : defaultCatalog();
 }
 
 export async function findStoredWork(id: string) {
@@ -58,20 +22,15 @@ export async function findStoredWork(id: string) {
 }
 
 export async function saveCatalog(works: CatalogWork[]) {
-  const supabase = getSupabase();
-  if (!supabase) {
-    return "Supabase is not configured.";
+  const rows = await readArtworkRows();
+  if (rows === "missing") {
+    return "The artworks table is missing. Run backend/database.sql in the Supabase SQL editor.";
+  }
+  if (rows === "error") {
+    return "Supabase could not read the picture list.";
   }
 
-  const created = await supabase.storage.createBucket(bucket, { public: true });
-  if (created.error && !/already exists/i.test(created.error.message)) {
-    return "Supabase could not store the picture list.";
-  }
-
-  const uploaded = await supabase.storage.from(bucket).upload(file, JSON.stringify({ works }), {
-    upsert: true,
-    contentType: "application/json",
-  });
-
-  return uploaded.error ? "Supabase could not store the picture list." : null;
+  const saved = await writeArtworkRows(works);
+  if (saved) await writeBackup(`catalog-${Date.now()}.json`, JSON.stringify({ works }));
+  return saved;
 }

@@ -3,6 +3,7 @@ import path from "node:path";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  agentRules: false,
   turbopack: {
     root: path.resolve(process.cwd()),
     rules: {

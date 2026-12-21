@@ -252,6 +252,7 @@ const FlexCarousel = ({
   interval = 4,
   startIndex,
   captions = true,
+  showCount = false,
   caption,
   captureWheel = true,
   onChange,
@@ -1292,11 +1293,13 @@ const FlexCarousel = ({
             {current.subtitle && <span className="flex-carousel__subtitle">{current.subtitle}</span>}
           </span>
           )}
-          <span className="flex-carousel__count" data-hidden={focusOpen ? '' : undefined}>
-            <Digits value={active + 1} />
-            <span className="flex-carousel__slash">/</span>
-            <span>{String(list.length).padStart(2, '0')}</span>
-          </span>
+          {showCount ? (
+            <span className="flex-carousel__count" data-hidden={focusOpen ? '' : undefined}>
+              <Digits value={active + 1} />
+              <span className="flex-carousel__slash">/</span>
+              <span>{String(list.length).padStart(2, '0')}</span>
+            </span>
+          ) : null}
         </div>
       )}
       {list.length > 0 ? (

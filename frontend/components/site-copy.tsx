@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { defaultSiteCopy, type SiteCopy, type SiteWordField } from "@/backend/site-words";
 import { LiveText } from "@/frontend/components/inline-text";
 
@@ -22,7 +22,10 @@ export function SiteCopyProvider({
   const [copy, setCopy] = useState(initial);
   const latest = useRef(initial);
   const timer = useRef<number | null>(null);
-  latest.current = copy;
+
+  useEffect(() => {
+    latest.current = copy;
+  }, [copy]);
 
   function save(patch: Partial<SiteCopy>) {
     const next = { ...latest.current, ...patch };

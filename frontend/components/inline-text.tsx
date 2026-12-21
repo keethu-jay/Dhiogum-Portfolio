@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { escapeHtml, plainToInline, safeHref, sanitizeInline } from "@/frontend/blocks/rich-text";
 
@@ -155,16 +155,16 @@ function FormatBar({
   onStyle: (patch: StyleChange) => void;
 }) {
   const [box, setBox] = useState<BarState | null>(null);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const slot = useSyncExternalStore(
+    () => () => undefined,
+    () => document.getElementById("text-tools"),
+    () => null,
+  );
   const [link, setLink] = useState("");
   const [linking, setLinking] = useState(false);
   const [sizeText, setSizeText] = useState("18");
   const sizeFocus = useRef(false);
   const range = useRef<Range | null>(null);
-
-  useEffect(() => {
-    setSlot(document.getElementById("text-tools"));
-  }, []);
 
   useEffect(() => {
     function read() {

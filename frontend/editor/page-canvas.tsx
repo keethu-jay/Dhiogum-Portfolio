@@ -15,6 +15,7 @@ import { InquiryForm } from "@/frontend/components/inquiry-form";
 import { HomeCarousel } from "@/frontend/components/home-carousel";
 import { pageLookProps, readLook } from "@/frontend/components/page-look";
 import { PortfolioAlbum } from "@/frontend/components/portfolio-album";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 import { SiteShell } from "@/frontend/components/site-shell";
 import { ThesisSlideshow } from "@/frontend/components/thesis-slideshow";
 import { editorConfig } from "@/frontend/editor/config";
@@ -81,8 +82,9 @@ export function PageCanvas({
   const [activeId, setActiveId] = useState<string | null>(null);
   const rootProps = data.root?.props as { title?: unknown; kicker?: unknown; look?: unknown } | undefined;
   const look = pageLookProps(readLook(rootProps?.look));
-  const slideTitle = typeof rootProps?.title === "string" && rootProps.title.length > 0 ? rootProps.title : "Personal Spaces";
-  const slideKicker = typeof rootProps?.kicker === "string" && rootProps.kicker.length > 0 ? rootProps.kicker : "THESIS";
+  const { copy } = useSiteCopy();
+  const slideTitle = typeof rootProps?.title === "string" && rootProps.title.length > 0 ? rootProps.title : copy.thesisTitle;
+  const slideKicker = typeof rootProps?.kicker === "string" && rootProps.kicker.length > 0 ? rootProps.kicker : copy.thesisKicker;
   const blocks = blocksFor(path, data);
 
   useEffect(() => {

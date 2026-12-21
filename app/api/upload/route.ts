@@ -26,13 +26,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Use a picture smaller than 8 MB." }, { status: 400 });
   }
 
-  const created = await supabase.storage.createBucket(bucket, { public: true });
-  if (created.error && !/already exists/i.test(created.error.message)) {
-    return NextResponse.json({ error: "Supabase could not store pictures yet." }, { status: 500 });
-  }
-
   const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "");
-  const path = `${Date.now()}-${safeName || "picture"}`;
+  const path = `${Date.now()}-${crypto.randomUUID()}-${safeName || "picture"}`;
   const bytes = new Uint8Array(await file.arrayBuffer());
   const uploaded = await supabase.storage.from(bucket).upload(path, bytes, {
     contentType: file.type,

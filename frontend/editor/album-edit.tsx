@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { portfolioOrder, type AlbumSettings, type CatalogWork, type PictureCrop } from "@/backend/artwork";
+import { ReplacePicture } from "@/frontend/editor/replace-picture";
 
 type AlbumEditValue = {
   works: CatalogWork[];
@@ -132,11 +133,12 @@ function NumberField({
   onCommit: (next: number) => void;
 }) {
   const [text, setText] = useState(String(value));
-  const focused = useRef(false);
-
-  useEffect(() => {
-    if (!focused.current) setText(String(value));
-  }, [value]);
+  const [focused, setFocused] = useState(false);
+  const [seen, setSeen] = useState(value);
+  if (!focused && seen !== value) {
+    setSeen(value);
+    setText(String(value));
+  }
 
   function commitText(raw: string) {
     const n = Number(raw);
@@ -156,7 +158,7 @@ function NumberField({
         aria-label={label}
         className="w-24 rounded-full border border-[#d7d7d7] px-2 py-1"
         onFocus={() => {
-          focused.current = true;
+          setFocused(true);
         }}
         onChange={(event) => {
           const raw = event.target.value;
@@ -164,7 +166,7 @@ function NumberField({
           commitText(raw);
         }}
         onBlur={() => {
-          focused.current = false;
+          setFocused(false);
           const n = Number(text);
           if (text.trim() === "" || !Number.isFinite(n)) {
             setText(String(value));
@@ -293,6 +295,28 @@ export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
       <NumberField label="Border width" value={border.width} min={0} max={40} onCommit={(width) => commit({ border: { ...border, width } })} />
       <NumberField label="Box width" value={frame.width} min={40} max={4000} onCommit={(width) => commit({ frame: { ...frame, width } })} />
       <NumberField label="Box height" value={frame.height} min={40} max={4000} onCommit={(height) => commit({ frame: { ...frame, height } })} />
+      <ReplacePicture id={picture.id} onReplaced={(works) => edit.note(works)} />
+      <button
+        type="button"
+        className="rounded-full border border-[#d7d7d7] px-3 py-2 text-sm font-bold"
+        onClick={() => {
+          if (!window.confirm("Remove this picture?")) return;
+          void fetch("/api/artwork", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: picture.id }),
+          })
+            .then((response) => response.json())
+            .then((body: { works?: CatalogWork[] }) => {
+              if (body.works) {
+                edit.note(body.works);
+                edit.close();
+              }
+            });
+        }}
+      >
+        Delete
+      </button>
       {shared ? (
         <>
           <button

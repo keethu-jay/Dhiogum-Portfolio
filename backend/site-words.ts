@@ -25,8 +25,15 @@ export type SiteCopy = {
   inquiryPictures: string;
   inquiryPicturesNote: string;
   inquirySubmit: string;
+  inquirySubmitting: string;
   inquirySent: string;
   inquiryFailed: string;
+  inquiryNeedName: string;
+  inquiryTooMany: string;
+  inquiryTooBig: string;
+  backLabel: string;
+  thesisKicker: string;
+  thesisTitle: string;
 };
 
 /** Fields that are a single phrase, safe for the shared text editor. */
@@ -58,8 +65,15 @@ export const defaultSiteCopy: SiteCopy = {
   inquiryPictures: "Pictures",
   inquiryPicturesNote: "Up to 3 pictures, each smaller than 2 MB.",
   inquirySubmit: "Submit",
+  inquirySubmitting: "Submitting…",
   inquirySent: "Sent.",
   inquiryFailed: "The message could not be sent.",
+  inquiryNeedName: "Add your name and a valid email.",
+  inquiryTooMany: "Attach up to 3 pictures.",
+  inquiryTooBig: "Use up to 3 pictures, each smaller than 2 MB.",
+  backLabel: "Back",
+  thesisKicker: "THESIS",
+  thesisTitle: "Personal Spaces",
 };
 
 function words(value: unknown, fallback: string, max: number) {
@@ -115,7 +129,14 @@ export function readCopy(value: unknown): SiteCopy {
     inquiryPictures: words(item.inquiryPictures, defaultSiteCopy.inquiryPictures, 40),
     inquiryPicturesNote: words(item.inquiryPicturesNote, defaultSiteCopy.inquiryPicturesNote, 120),
     inquirySubmit: words(item.inquirySubmit, defaultSiteCopy.inquirySubmit, 40),
+    inquirySubmitting: words(item.inquirySubmitting, defaultSiteCopy.inquirySubmitting, 40),
     inquirySent: words(item.inquirySent, defaultSiteCopy.inquirySent, 80),
     inquiryFailed: words(item.inquiryFailed, defaultSiteCopy.inquiryFailed, 120),
+    inquiryNeedName: words(item.inquiryNeedName, defaultSiteCopy.inquiryNeedName, 80),
+    inquiryTooMany: words(item.inquiryTooMany, defaultSiteCopy.inquiryTooMany, 80),
+    inquiryTooBig: words(item.inquiryTooBig, defaultSiteCopy.inquiryTooBig, 120),
+    backLabel: words(item.backLabel, defaultSiteCopy.backLabel, 40),
+    thesisKicker: words(item.thesisKicker, defaultSiteCopy.thesisKicker, 40),
+    thesisTitle: words(item.thesisTitle, defaultSiteCopy.thesisTitle, 80),
   };
 }

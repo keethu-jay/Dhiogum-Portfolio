@@ -4,8 +4,8 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import type { TextBlockProps } from "@/backend/content-types";
 import { paragraphList, plainToInline } from "@/frontend/blocks/rich-text";
-import portrait from "@/frontend/components/about-portrait.jpg";
 import { ContactCard } from "@/frontend/components/contact-card";
+import { SitePicture } from "@/frontend/components/site-picture";
 import { EditableWords, InlineRoot } from "@/frontend/components/inline-text";
 import { PageSection } from "@/frontend/components/page-section";
 import { BoxFrame, type BoxGeom } from "@/frontend/editor/box-frame";
@@ -134,15 +134,11 @@ export function TextBlock({
   const bodyCopy = (
     <>
       {about ? (
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[11rem_minmax(0,1fr)_16rem]">
-          <img
-            src={portrait.src}
-            alt="Dhiogo Machado"
-            width={portrait.width}
-            height={portrait.height}
-            className="h-auto w-40 sm:w-44"
-          />
-          {first !== undefined && first.length > 0 ? words(first, 0, "mt-0") : editing ? words(first ?? "", 0, "mt-0") : <div />}
+        <div className="mt-6 flex flex-col items-start gap-6 lg:flex-row">
+          <SitePicture imageKey="about-portrait" editing={Boolean(editing)} className="h-auto w-40 sm:w-44" />
+          <div className="min-w-0 flex-1">
+            {first !== undefined && first.length > 0 ? words(first, 0, "mt-0") : editing ? words(first ?? "", 0, "mt-0") : null}
+          </div>
           <ContactCard />
         </div>
       ) : null}

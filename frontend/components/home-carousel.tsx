@@ -46,23 +46,20 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
   const router = useRouter();
   const reel = useReelEdit();
   const editing = reel !== null;
-  const [list, setList] = useState<CatalogWork[]>(works ?? []);
+  const [fetched, setFetched] = useState<CatalogWork[]>([]);
   const [hover, setHover] = useState<FlexCarouselHover | null>(null);
   const hideTimer = useRef<number | null>(null);
   const overMenu = useRef(false);
 
   useEffect(() => {
-    if (editing || works) {
-      if (works) setList(works);
-      return;
-    }
+    if (editing || works) return;
 
     let cancel = false;
     fetch("/api/artwork")
       .then((response) => response.json())
       .then((body: { works?: CatalogWork[] }) => {
         if (!cancel && Array.isArray(body.works)) {
-          setList(body.works.filter((item) => item.group === "portfolio"));
+          setFetched(body.works.filter((item) => item.group === "portfolio"));
         }
       })
       .catch(() => undefined);
@@ -78,24 +75,26 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
     };
   }, []);
 
-  const source = editing && reel ? reel.works : list;
+  const source = editing && reel ? reel.works : works ?? fetched;
   const focalId = source.find((item) => item.homeFocal)?.id ?? "two-figures";
+  const sourceKey = source.map((item) => `${item.id}\t${item.title}\t${item.year}\t${item.medium}\t${item.src}`).join("|");
   const [shown, setShown] = useState<CatalogWork[]>([]);
-
-  useEffect(() => {
-    setShown((current) => {
-      const ids = source.map((item) => item.id).join("|");
-      const currentIds = current.map((item) => item.id).join("|");
-      const byId = new Map(source.map((item) => [item.id, item]));
-      if (current.length > 0 && ids === currentIds) {
-        const updated = current.map((item) => byId.get(item.id) ?? item);
-        const focal = updated.find((item) => item.id === focalId) ?? updated.find((item) => item.homeFocal) ?? updated[0];
-        if (!focal || updated[0]?.id === focal.id) return updated;
-        return [focal, ...updated.filter((item) => item.id !== focal.id)];
-      }
-      return homeReel(source);
-    });
-  }, [focalId, source]);
+  const [shownKey, setShownKey] = useState("");
+  if (source.length > 0 && shownKey !== `${focalId}:${sourceKey}`) {
+    const ids = source.map((item) => item.id).join("|");
+    const currentIds = shown.map((item) => item.id).join("|");
+    const byId = new Map(source.map((item) => [item.id, item]));
+    let next = shown;
+    if (shown.length > 0 && ids === currentIds) {
+      const updated = shown.map((item) => byId.get(item.id) ?? item);
+      const focal = updated.find((item) => item.id === focalId) ?? updated.find((item) => item.homeFocal) ?? updated[0];
+      next = !focal || updated[0]?.id === focal.id ? updated : [focal, ...updated.filter((item) => item.id !== focal.id)];
+    } else {
+      next = homeReel(source);
+    }
+    setShownKey(`${focalId}:${sourceKey}`);
+    setShown(next);
+  }
 
   const items = shown.map((work) => ({
     src: work.src,
@@ -133,18 +132,25 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
     if (editing && reel) {
       return (
         <span className={row}>
-          <LiveText text={work.title} onCommit={(title) => reel.saveCaption(work.id, { title })} />
+          <span className="flex-carousel__line">
+            <span>
+              <LiveText text={work.title} onCommit={(title) => reel.saveCaption(work.id, { title })} />
+              ,
+            </span>
+            <LiveText text={work.year} onCommit={(year) => reel.saveCaption(work.id, { year })} />
+          </span>
           <LiveText text={work.medium} onCommit={(medium) => reel.saveCaption(work.id, { medium })} className="flex-carousel__subtitle" />
-          <LiveText text={work.year} onCommit={(year) => reel.saveCaption(work.id, { year })} />
         </span>
       );
     }
 
     return (
       <span className={row}>
-        <span>{work.title}</span>
+        <span className="flex-carousel__line">
+          <span>{work.title},</span>
+          <span>{work.year}</span>
+        </span>
         <span className="flex-carousel__subtitle">{work.medium}</span>
-        <span>{work.year}</span>
       </span>
     );
   }
@@ -175,6 +181,7 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
           selectOffCenter={editing}
           startIndex={0}
           captions
+          showCount={editing}
           caption={(item: FlexCarouselItem) => {
             const work = shown.find((entry) => entry.src === item.src);
             return work ? facts(work) : null;

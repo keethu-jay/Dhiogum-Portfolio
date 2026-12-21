@@ -1,11 +1,12 @@
 import { inquiryLimits } from "@/backend/content-types";
-import { addInquiry, readMailMode } from "@/backend/inquiry-log";
+import { addInquiry, readMailMode, updateInquiryMail } from "@/backend/inquiry-log";
 import { sendInquiryEmail } from "@/backend/send-inquiry";
-import { canPublish, getSupabase } from "@/backend/supabase";
+import { readSiteCopy } from "@/backend/site-copy";
+import { canPublish } from "@/backend/supabase";
 
 /**
- * Emails one inquiry, then stores a copy when the inquiries table exists.
- * Name and email are required. Up to three small pictures can be attached.
+ * Saves one inquiry first, then emails it.
+ * A failed email never removes the saved message.
  */
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,6 +33,7 @@ export async function saveInquiry(form: FormData): Promise<SaveInquiryResult> {
     };
   }
 
+  const copy = await readSiteCopy();
   const name = readText(form.get("name"), inquiryLimits.name);
   const email = readText(form.get("email"), inquiryLimits.email);
   const message = readText(form.get("message"), inquiryLimits.message);
@@ -40,13 +42,13 @@ export async function saveInquiry(form: FormData): Promise<SaveInquiryResult> {
     return {
       ok: false,
       status: 400,
-      error: "Add your name and a valid email.",
+      error: copy.inquiryNeedName,
     };
   }
 
   const files = form.getAll("files").filter((item): item is File => item instanceof File && item.size > 0);
   if (files.length > 3) {
-    return { ok: false, status: 400, error: "Attach up to 3 pictures." };
+    return { ok: false, status: 400, error: copy.inquiryTooMany };
   }
 
   for (const file of files) {
@@ -55,29 +57,30 @@ export async function saveInquiry(form: FormData): Promise<SaveInquiryResult> {
     }
 
     if (file.size > maxFile) {
-      return { ok: false, status: 400, error: "Each picture should be smaller than 2 MB." };
+      return { ok: false, status: 400, error: copy.inquiryTooBig };
     }
   }
 
+  const id = crypto.randomUUID();
   const stored = await addInquiry({
-    id: crypto.randomUUID(),
+    id,
     name,
     email,
     message,
     createdAt: new Date().toISOString(),
     files: files.map((file) => file.name),
+    emailStatus: "",
+    emailError: "",
+    emailSentAt: "",
   });
 
-  const supabase = getSupabase();
-  if (supabase) {
-    await supabase.from("inquiries").insert({ name, email, message });
+  if (!stored) {
+    return { ok: false, status: 502, error: "The message could not be saved." };
   }
 
   const mode = await readMailMode();
   const mailed = await sendInquiryEmail({ name, email, message, files, mode });
-  if (!stored && !mailed.ok) {
-    return { ok: false, status: 502, error: mailed.error };
-  }
+  await updateInquiryMail(id, mailed.ok ? "sent" : "failed", mailed.error);
 
   return { ok: true };
 }

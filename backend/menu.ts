@@ -1,9 +1,9 @@
 import { isSitePath, isStoredPage } from "@/backend/pages";
-import { canPublish, getSupabase, isMissingTable } from "@/backend/supabase";
+import { canPublish, getSupabase } from "@/backend/supabase";
 
 /**
- * The menu order lives in the pages table at /__menu.
- * Visitors never open that address. The editor reads it to add pages and reorder the menu.
+ * The menu order lives in menu_items.
+ * The editor reads it to add pages and reorder the menu.
  */
 
 export type MenuItem = {
@@ -114,20 +114,39 @@ export async function loadMenu(): Promise<MenuItem[]> {
     return defaultMenu;
   }
 
-  const { data, error } = await supabase.from("pages").select("data").eq("path", menuPath).maybeSingle();
-  if (error || !data?.data || typeof data.data !== "object") {
+  const table = await supabase.from("menu_items").select("path, label, parent, sort_order, visible").order("sort_order", { ascending: true });
+  if (table.error || !table.data) {
+    return defaultMenu;
+  }
+  if (table.data.length === 0) {
+    await saveMenuRows(defaultMenu);
     return defaultMenu;
   }
 
-  const items = (data.data as { items?: unknown }).items;
-  if (!Array.isArray(items)) {
-    return defaultMenu;
-  }
-
-  return withBuiltIns(items.flatMap((item) => {
+  return withBuiltIns(table.data.flatMap((item) => {
     const next = readMenuItem(item);
     return next ? [next] : [];
   }));
+}
+
+async function saveMenuRows(items: MenuItem[]) {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  const saved = await supabase.from("menu_items").upsert(
+    items.map((item, index) => ({
+      path: item.path,
+      label: item.label,
+      parent: item.parent,
+      sort_order: index,
+      visible: item.visible,
+    })),
+  );
+  if (saved.error) return false;
+  const kept = new Set(items.map((item) => item.path));
+  const existing = await supabase.from("menu_items").select("path");
+  const removed = (existing.data ?? []).map((row) => row.path as string).filter((path) => !kept.has(path));
+  if (removed.length > 0) await supabase.from("menu_items").delete().in("path", removed);
+  return true;
 }
 
 export async function saveMenu(items: MenuItem[]) {
@@ -144,25 +163,13 @@ export async function saveMenu(items: MenuItem[]) {
     const next = readMenuItem(item);
     return next ? [next] : [];
   }));
-  const { error } = await supabase.from("pages").upsert({
-    path: menuPath,
-    data: {
-      root: { props: { title: "Menu" } },
-      content: [],
-      items: clean,
-    },
-    updated_at: new Date().toISOString(),
-  });
-
-  if (error) {
+  const saved = await saveMenuRows(clean);
+  if (!saved) {
     return {
       ok: false as const,
-      error: isMissingTable(error.code)
-        ? "The pages table is missing. Run backend/database.sql in the Supabase SQL editor."
-        : "Supabase could not save the menu.",
+      error: "Supabase could not save the menu.",
     };
   }
-
   return { ok: true as const, items: clean };
 }
 

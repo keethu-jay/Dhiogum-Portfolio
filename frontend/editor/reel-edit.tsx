@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CatalogWork, PictureCrop } from "@/backend/artwork";
+import { shrinkPicture } from "@/frontend/components/shrink-picture";
+import { ReplacePicture } from "@/frontend/editor/replace-picture";
 
 type ReelEditValue = {
   works: CatalogWork[];
@@ -24,22 +26,6 @@ export function useReelEdit() {
   return useContext(ReelEditContext);
 }
 
-function imageSize(file: File) {
-  return new Promise<{ width: number; height: number }>((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      resolve({ width: image.naturalWidth, height: image.naturalHeight });
-      URL.revokeObjectURL(url);
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("unreadable"));
-    };
-    image.src = url;
-  });
-}
-
 /** Picture add, delete, and crop for the home reel in the editor. */
 export function ReelEditProvider({ children }: { children: ReactNode }) {
   const [works, setWorks] = useState<CatalogWork[]>([]);
@@ -50,7 +36,10 @@ export function ReelEditProvider({ children }: { children: ReactNode }) {
   const wordTimer = useRef<number | null>(null);
   const worksRef = useRef(works);
   const input = useRef<HTMLInputElement>(null);
-  worksRef.current = works;
+
+  useEffect(() => {
+    worksRef.current = works;
+  }, [works]);
 
   useEffect(() => {
     let cancel = false;
@@ -85,11 +74,11 @@ export function ReelEditProvider({ children }: { children: ReactNode }) {
 
     for (const file of files) {
       try {
-        const size = await imageSize(file);
+        const shrunk = await shrinkPicture(file);
         const body = new FormData();
-        body.set("file", file);
-        body.set("width", String(size.width));
-        body.set("height", String(size.height));
+        body.set("file", shrunk.file);
+        body.set("width", String(shrunk.width));
+        body.set("height", String(shrunk.height));
         const response = await fetch("/api/artwork", { method: "POST", body });
         const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
         if (!response.ok || !payload?.works) {
@@ -157,7 +146,11 @@ export function ReelEditProvider({ children }: { children: ReactNode }) {
   }
 
   function saveCrop(id: string, crop: PictureCrop) {
-    setWorks((current) => current.map((item) => (item.id === id ? { ...item, crop } : item)));
+    setWorks((current) => {
+      const next = current.map((item) => (item.id === id ? { ...item, crop } : item));
+      worksRef.current = next;
+      return next;
+    });
     if (cropTimer.current) window.clearTimeout(cropTimer.current);
     cropTimer.current = window.setTimeout(() => {
       void fetch("/api/artwork", {
@@ -392,13 +385,14 @@ export function ReelSideMenu() {
           onChange={(event) => setCrop({ ...crop, zoom: Number(event.target.value) })}
         />
       </label>
+      <ReplacePicture id={picture.id} onReplaced={() => window.location.reload()} />
       <button
         type="button"
         disabled={reel.pending}
         onClick={() => void reel.remove(picture.id)}
         className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-base font-bold hover:bg-[#f3f3f3] disabled:opacity-40"
       >
-        <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f6f1ea] text-[#C9864A]">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f6f1ea] text-[#C9864A]">
           <Icon name="delete" />
         </span>
         Delete this picture

@@ -3,9 +3,7 @@ import { NextResponse } from "next/server";
 import type { AlbumSettings, CatalogWork } from "@/backend/artwork";
 import { loadCatalog, saveCatalog } from "@/backend/catalog";
 import { editorIsSignedIn } from "@/backend/editor-auth";
-import { getSupabase } from "@/backend/supabase";
-
-const bucket = "artwork";
+import { removeStoredPicture, storePicture } from "@/backend/picture-files";
 
 function readCrop(value: unknown) {
   if (!value || typeof value !== "object") {
@@ -82,15 +80,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign in to edit." }, { status: 401 });
   }
 
-  const supabase = getSupabase();
-  if (!supabase) {
-    return NextResponse.json({ error: "Supabase is not configured." }, { status: 503 });
-  }
-
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   const width = Number(form?.get("width"));
   const height = Number(form?.get("height"));
+  const replaceId = typeof form?.get("replaceId") === "string" ? String(form.get("replaceId")) : "";
 
   if (!(file instanceof File) || !file.type.startsWith("image/")) {
     return NextResponse.json({ error: "Choose a picture file." }, { status: 400 });
@@ -100,9 +94,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Use a picture smaller than 8 MB." }, { status: 400 });
   }
 
-  const created = await supabase.storage.createBucket(bucket, { public: true });
-  if (created.error && !/already exists/i.test(created.error.message)) {
-    return NextResponse.json({ error: "Supabase could not store pictures yet." }, { status: 500 });
+  const works = await loadCatalog();
+
+  if (replaceId) {
+    const current = works.find((item) => item.id === replaceId);
+    if (!current) return NextResponse.json({ error: "That picture is not on the site." }, { status: 404 });
+    const storedFile = await storePicture(replaceId, file);
+    if ("error" in storedFile) return NextResponse.json({ error: storedFile.error }, { status: 500 });
+    const next = works.map((item) =>
+      item.id === replaceId
+        ? {
+            ...item,
+            src: storedFile.url,
+            width: Number.isFinite(width) && width > 0 ? Math.round(width) : item.width,
+            height: Number.isFinite(height) && height > 0 ? Math.round(height) : item.height,
+          }
+        : item,
+    );
+    const stored = await saveCatalog(next);
+    if (stored) return NextResponse.json({ error: stored }, { status: 500 });
+    await removeStoredPicture(current.src);
+    refresh();
+    revalidatePath(`/portfolio/work/${replaceId}`);
+    return NextResponse.json({ works: next });
   }
 
   const base = file.name
@@ -110,26 +124,19 @@ export async function POST(request: Request) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  const works = await loadCatalog();
   let id = base || "picture";
   if (works.some((item) => item.id === id)) {
     id = `${id}-${Date.now().toString(36)}`;
   }
 
-  const safeName = `${id}.${file.type === "image/png" ? "png" : "jpg"}`;
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const uploaded = await supabase.storage.from(bucket).upload(safeName, bytes, {
-    contentType: file.type,
-    upsert: false,
-  });
-
-  if (uploaded.error) {
-    return NextResponse.json({ error: "Supabase could not store that picture." }, { status: 500 });
+  const storedFile = await storePicture(id, file);
+  if ("error" in storedFile) {
+    return NextResponse.json({ error: storedFile.error }, { status: 500 });
   }
 
   const next: CatalogWork = {
     id,
-    src: supabase.storage.from(bucket).getPublicUrl(safeName).data.publicUrl,
+    src: storedFile.url,
     width: Number.isFinite(width) && width > 0 ? Math.round(width) : 1600,
     height: Number.isFinite(height) && height > 0 ? Math.round(height) : 1200,
     title: "title",
@@ -265,12 +272,14 @@ export async function DELETE(request: Request) {
   }
 
   const works = await loadCatalog();
+  const removed = works.find((item) => item.id === body.id);
   const next = works.filter((item) => item.id !== body.id);
-  if (next.length === works.length) {
+  if (!removed) {
     return NextResponse.json({ error: "That picture is not on the site." }, { status: 404 });
   }
 
   const stored = await saveCatalog(next);
+  if (!stored) await removeStoredPicture(removed.src);
   if (stored) {
     return NextResponse.json({ error: stored }, { status: 500 });
   }

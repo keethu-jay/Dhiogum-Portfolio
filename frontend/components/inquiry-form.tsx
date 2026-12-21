@@ -34,13 +34,13 @@ export function InquiryForm({
   function onFiles(list: FileList | null) {
     const files = [...(list ?? [])];
     if (files.length > 3) {
-      setError("Attach up to 3 pictures.");
+      setError(copy.inquiryTooMany);
       setStatus("error");
       return false;
     }
 
     if (files.some((file) => file.size > 2_000_000 || !file.type.startsWith("image/"))) {
-      setError("Use up to 3 pictures, each smaller than 2 MB.");
+      setError(copy.inquiryTooBig);
       setStatus("error");
       return false;
     }
@@ -57,7 +57,7 @@ export function InquiryForm({
     if (editing) return;
     if (!ready) {
       setStatus("error");
-      setError("Add your name and a valid email.");
+      setError(copy.inquiryNeedName);
       return;
     }
 
@@ -175,7 +175,7 @@ export function InquiryForm({
             disabled={!ready || status === "sending"}
             className="mt-2 bg-accent px-6 py-3.5 text-lg font-bold text-accent-foreground disabled:opacity-60"
           >
-            {status === "sending" ? "Submitting…" : <SiteWords field="inquirySubmit" />}
+            {status === "sending" ? copy.inquirySubmitting : <SiteWords field="inquirySubmit" />}
           </button>
         )}
         {editing || status === "sent" ? (

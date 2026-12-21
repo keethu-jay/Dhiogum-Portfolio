@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { MenuItem } from "@/backend/menu";
-import vases from "@/frontend/components/header-vases.png";
+import { SitePicture } from "@/frontend/components/site-picture";
 import { SiteWords } from "@/frontend/components/site-copy";
 import { SiteMenu } from "@/frontend/components/site-menu";
 import { ViewPing } from "@/frontend/components/view-ping";
@@ -85,13 +85,7 @@ export function SiteShell({
           {board && !onEditLook ? (
             <span className={nameClass}>
               <SiteWords field="name" />
-              <img
-                src={vases.src}
-                alt=""
-                width={vases.width}
-                height={vases.height}
-                className="h-8 w-auto sm:h-11 [filter:drop-shadow(0.5px_0_0_#FAF7F2)_drop-shadow(-0.5px_0_0_#FAF7F2)_drop-shadow(0_0.5px_0_#FAF7F2)_drop-shadow(0_-0.5px_0_#FAF7F2)]"
-              />
+              <SitePicture imageKey="header-vases" editing={board} className="h-8 w-auto sm:h-11 [filter:drop-shadow(0.5px_0_0_#FAF7F2)_drop-shadow(-0.5px_0_0_#FAF7F2)_drop-shadow(0_0.5px_0_#FAF7F2)_drop-shadow(0_-0.5px_0_#FAF7F2)]" />
             </span>
           ) : onEditLook ? (
             <button
@@ -105,24 +99,12 @@ export function SiteShell({
               }}
             >
               <SiteWords field="name" />
-              <img
-                src={vases.src}
-                alt=""
-                width={vases.width}
-                height={vases.height}
-                className="h-8 w-auto sm:h-11 [filter:drop-shadow(0.5px_0_0_#FAF7F2)_drop-shadow(-0.5px_0_0_#FAF7F2)_drop-shadow(0_0.5px_0_#FAF7F2)_drop-shadow(0_-0.5px_0_#FAF7F2)]"
-              />
+              <SitePicture imageKey="header-vases" editing={board} className="h-8 w-auto sm:h-11 [filter:drop-shadow(0.5px_0_0_#FAF7F2)_drop-shadow(-0.5px_0_0_#FAF7F2)_drop-shadow(0_0.5px_0_#FAF7F2)_drop-shadow(0_-0.5px_0_#FAF7F2)]" />
             </button>
           ) : (
             <Link href="/" className={nameClass}>
               <SiteWords field="name" />
-              <img
-                src={vases.src}
-                alt=""
-                width={vases.width}
-                height={vases.height}
-                className="h-8 w-auto sm:h-11 [filter:drop-shadow(0.5px_0_0_#FAF7F2)_drop-shadow(-0.5px_0_0_#FAF7F2)_drop-shadow(0_0.5px_0_#FAF7F2)_drop-shadow(0_-0.5px_0_#FAF7F2)]"
-              />
+              <SitePicture imageKey="header-vases" editing={board} className="h-8 w-auto sm:h-11 [filter:drop-shadow(0.5px_0_0_#FAF7F2)_drop-shadow(-0.5px_0_0_#FAF7F2)_drop-shadow(0_0.5px_0_#FAF7F2)_drop-shadow(0_-0.5px_0_#FAF7F2)]" />
             </Link>
           )}
           <SiteMenu path={path} menu={menu} hrefFor={onEditLook || board ? editHref : undefined} onRename={onRename} board={board} />

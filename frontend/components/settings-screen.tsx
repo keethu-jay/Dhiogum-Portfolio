@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { MailMode, StoredInquiry } from "@/backend/inquiry-log";
 import type { ViewerLog } from "@/backend/viewers";
 import { PasswordSettings } from "@/frontend/components/password-settings";
@@ -29,6 +29,24 @@ export function SettingsScreen({
   const [tab, setTab] = useState<Tab>(opened);
   const [mode, setMode] = useState(mailMode);
   const [mailError, setMailError] = useState("");
+  const [mailCheck, setMailCheck] = useState("Checking email…");
+  const [storage, setStorage] = useState("");
+  const [rows, setRows] = useState(inquiries);
+
+  useEffect(() => {
+    void fetch("/api/email-status")
+      .then((response) => response.json())
+      .then((body: { ok?: boolean; error?: string }) => {
+        setMailCheck(body.ok ? "Email connected" : `Email not working: ${body.error || "Email is not working."}`);
+      })
+      .catch(() => setMailCheck("Email not working: Email could not be checked."));
+    void fetch("/api/storage-usage")
+      .then((response) => response.json())
+      .then((body: { bytes?: number }) => {
+        if (typeof body.bytes === "number") setStorage(`${(body.bytes / 1_000_000).toFixed(1)} MB used`);
+      })
+      .catch(() => undefined);
+  }, []);
   const dayTotal = Object.values(viewers.days).reduce((sum, count) => sum + count, 0);
   const days = Object.entries(viewers.days).sort(([a], [b]) => b.localeCompare(a));
   const pages = Object.entries(viewers.pages).sort(([, a], [, b]) => b - a);
@@ -83,6 +101,8 @@ export function SettingsScreen({
         </nav>
       </header>
       <section className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-10">
+        <p className="text-sm">{mailCheck}</p>
+        {storage ? <p className="text-sm">{storage}</p> : null}
         {tab === "password" ? <PasswordSettings /> : null}
         {tab === "visitors" ? (
           <>
@@ -132,13 +152,32 @@ export function SettingsScreen({
               </label>
               {mailError ? <p>{mailError}</p> : null}
             </fieldset>
-            {inquiries.length === 0 ? <p className="text-lg">No inquiries yet.</p> : null}
+            {rows.length === 0 ? <p className="text-lg">No inquiries yet.</p> : null}
             <ul className="flex flex-col gap-4">
-              {inquiries.map((item) => (
+              {rows.map((item) => (
                 <li key={item.id} className="border-[3px] border-[#5C1F10] p-4">
                   <p className="font-display text-2xl font-bold">{item.name}</p>
                   <p className="text-sm">{item.email}</p>
                   <p className="mt-1 text-sm">{new Date(item.createdAt).toLocaleString()}</p>
+                  <p className="mt-1 text-sm">{item.emailStatus === "sent" ? "Email sent" : item.emailStatus === "failed" ? `Email failed${item.emailError ? `: ${item.emailError}` : ""}` : "Email not checked"}</p>
+                  {item.emailStatus === "failed" ? (
+                    <button
+                      type="button"
+                      className="mt-2 underline"
+                      onClick={() => {
+                        void fetch("/api/inquiry-resend", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ id: item.id }),
+                        }).then(async (response) => {
+                          if (!response.ok) return;
+                          setRows((current) => current.map((row) => (row.id === item.id ? { ...row, emailStatus: "sent", emailError: "" } : row)));
+                        });
+                      }}
+                    >
+                      Send again
+                    </button>
+                  ) : null}
                   {item.message ? <p className="mt-3 whitespace-pre-wrap text-lg">{item.message}</p> : null}
                   {item.files.length > 0 ? <p className="mt-2 text-sm">Pictures: {item.files.join(", ")}</p> : null}
                 </li>

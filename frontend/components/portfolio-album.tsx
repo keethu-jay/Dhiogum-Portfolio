@@ -6,6 +6,7 @@ import { MasonryPhotoAlbum, type Photo } from "react-photo-album";
 import "react-photo-album/masonry.css";
 import { portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
 import { LiveText } from "@/frontend/components/inline-text";
+import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { useAlbumEdit } from "@/frontend/editor/album-edit";
 
 type AlbumPhoto = Photo & {
@@ -111,22 +112,6 @@ function toPhotos(works: CatalogWork[], editing: boolean): AlbumPhoto[] {
   }));
 }
 
-function imageSize(file: File) {
-  return new Promise<{ width: number; height: number }>((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      resolve({ width: img.naturalWidth, height: img.naturalHeight });
-      URL.revokeObjectURL(url);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("unreadable"));
-    };
-    img.src = url;
-  });
-}
-
 /**
  * Portfolio album. The pictures sit in the middle 70% of the page.
  * In the editor, the add button sits at the bottom, where the next picture lands.
@@ -145,7 +130,11 @@ export function PortfolioAlbum({
   const input = useRef<HTMLInputElement>(null);
   const listRef = useRef(works);
   const wordTimer = useRef<number | null>(null);
-  listRef.current = list;
+  const pictures = editing ? list : works;
+
+  useEffect(() => {
+    listRef.current = pictures;
+  }, [pictures]);
 
   useEffect(() => {
     edit?.note(list);
@@ -158,7 +147,6 @@ export function PortfolioAlbum({
 
   useEffect(() => {
     if (!editing) {
-      setList(works);
       return;
     }
 
@@ -188,15 +176,15 @@ export function PortfolioAlbum({
 
     setPending(true);
     setError("");
-    let next = list;
+    let next = pictures;
 
     for (const file of files) {
       try {
-        const size = await imageSize(file);
+        const shrunk = await shrinkPicture(file);
         const body = new FormData();
-        body.set("file", file);
-        body.set("width", String(size.width));
-        body.set("height", String(size.height));
+        body.set("file", shrunk.file);
+        body.set("width", String(shrunk.width));
+        body.set("height", String(shrunk.height));
         const response = await fetch("/api/artwork", { method: "POST", body });
         const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
         if (!response.ok || !payload?.works) {
@@ -269,7 +257,7 @@ export function PortfolioAlbum({
   }
 
   function place(id: string, position: number) {
-    const ordered = portfolioOrder(list);
+    const ordered = portfolioOrder(pictures);
     const from = ordered.findIndex((item) => item.id === id);
     const to = Math.min(ordered.length - 1, Math.max(0, position - 1));
     if (from < 0 || from === to) return;
@@ -280,7 +268,7 @@ export function PortfolioAlbum({
     edit?.reorder(next);
   }
 
-  const photos = toPhotos(list, editing);
+  const photos = toPhotos(pictures, editing);
 
   return (
     <div className="flex w-full flex-1 items-stretch">
@@ -352,33 +340,19 @@ export function PortfolioAlbum({
                         event.stopPropagation();
                         edit?.select(photo.id);
                       }}
-                      className="grid h-8 w-8 place-items-center rounded-full text-muted"
+                      className="rounded-full px-2 py-1 text-xs font-bold text-muted"
                     >
-                      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
-                        <path
-                          d="M7 3h4v4M17 21h-4v-4M3 7v4h4M21 17v-4h-4M8 4H4v4M16 20h4v-4M4 16v4h4M20 8V4h-4"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        />
-                      </svg>
+                      Crop
                     </button>
                     <button
                       type="button"
-                      aria-label={`Remove ${photo.title}`}
+                      aria-label={`Delete ${photo.title}`}
                       disabled={pending}
                       onPointerDown={(event) => event.stopPropagation()}
                       onClick={() => void remove(photo.id)}
-                      className="grid h-8 w-8 place-items-center rounded-full text-muted"
+                      className="rounded-full px-2 py-1 text-xs font-bold text-muted"
                     >
-                      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
-                        <path
-                          d="M8 7h8M9 7V5h6v2m-7 3v8m4-8v8m4-8v8M6 7h12l-1 13H7L6 7z"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        />
-                      </svg>
+                      Delete
                     </button>
                     <Link
                       href={`/portfolio/work/${photo.id}/edit?from=${encodeURIComponent("/portfolio")}`}

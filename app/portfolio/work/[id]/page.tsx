@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { findStoredWork } from "@/backend/catalog";
 import { loadPage } from "@/backend/load-page";
+import { readSiteCopy } from "@/backend/site-copy";
 import { pageLookProps } from "@/frontend/components/page-look";
+import { SiteCopyProvider, SiteWords } from "@/frontend/components/site-copy";
 import { ViewPing } from "@/frontend/components/view-ping";
 
 const returnPaths = new Set(["/", "/portfolio", "/portfolio/thesis"]);
@@ -46,8 +48,10 @@ export default async function WorkPage({
 
   const portfolio = await loadPage("/portfolio");
   const appearance = pageLookProps(portfolio?.root.props?.look);
+  const copy = await readSiteCopy();
 
   return (
+    <SiteCopyProvider initial={copy}>
     <main className={`flex min-h-svh flex-col bg-background text-foreground ${appearance.className}`} style={appearance.style}>
       <ViewPing />
       <div className="p-4 sm:p-6">
@@ -55,7 +59,7 @@ export default async function WorkPage({
           href={backHref(from)}
           className="inline-block border-[3px] border-muted px-4 py-2 font-display text-lg font-bold text-foreground"
         >
-          Back
+          <SiteWords field="backLabel" />
         </Link>
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-8 lg:flex-row lg:items-center lg:gap-8 lg:px-10">
@@ -75,5 +79,6 @@ export default async function WorkPage({
         </div>
       </div>
     </main>
+    </SiteCopyProvider>
   );
 }

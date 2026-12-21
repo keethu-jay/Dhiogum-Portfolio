@@ -21,9 +21,10 @@ import type { PageData } from "@/backend/pages";
 export async function publishedMetadata(path: string): Promise<Metadata> {
   const data = await loadPage(path);
   const title = data?.root.props?.title;
+  const copy = await readSiteCopy();
 
   return {
-    title: typeof title === "string" && title.length > 0 ? title : "Dhiogo Machado",
+    title: typeof title === "string" && title.length > 0 ? title : copy.name,
   };
 }
 
@@ -59,17 +60,18 @@ export async function PublishedPage({ path }: { path: string }) {
   const menu = await loadMenu();
   const catalog = path === "/" || path === "/portfolio" || path === "/portfolio/thesis" ? await loadCatalog() : [];
   const appearance = pageLookProps(data.root.props?.look);
+  const copy = await readSiteCopy();
 
   return (
-    <SiteCopyProvider initial={await readSiteCopy()}>
+    <SiteCopyProvider initial={copy}>
     <SiteShell path={path} menu={menu} className={appearance.className} style={appearance.style}>
       {path === "/" ? <HomeCarousel works={catalog.filter((item) => item.group === "portfolio")} /> : null}
       {path === "/portfolio" ? <PortfolioAlbum works={catalog} /> : null}
       {path === "/portfolio/thesis" ? (
         <ThesisSlideshow
           works={catalog.filter((item) => item.group === "thesis")}
-          kicker={typeof data.root.props?.kicker === "string" ? data.root.props.kicker : "THESIS"}
-          title={typeof data.root.props?.title === "string" ? data.root.props.title : "Personal Spaces"}
+          kicker={typeof data.root.props?.kicker === "string" ? data.root.props.kicker : copy.thesisKicker}
+          title={typeof data.root.props?.title === "string" && data.root.props.title.length > 0 ? data.root.props.title : copy.thesisTitle}
         />
       ) : null}
       {showSavedBlocks(path, blocks) ? <Render config={editorConfig} data={blocks} /> : null}

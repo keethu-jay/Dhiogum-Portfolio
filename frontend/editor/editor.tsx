@@ -84,17 +84,19 @@ export function Editor({
   const timer = useRef<number | null>(null);
   const history = useRef<Data[]>([]);
   const undoing = useRef(false);
-  const undoRef = useRef<() => void>(() => {});
   const menuTimer = useRef<number | null>(null);
   const pagesRef = useRef(menu);
   const draftRef = useRef(data);
   const pendingSave = useRef<Data | null>(null);
   const saveSeq = useRef(0);
   const pathRef = useRef(path);
-  draftRef.current = draft;
-  pathRef.current = path;
-  pagesRef.current = pages;
   useStayInEditor();
+
+  useEffect(() => {
+    draftRef.current = draft;
+    pathRef.current = path;
+    pagesRef.current = pages;
+  }, [draft, path, pages]);
 
   useEffect(() => {
     const media = window.matchMedia(desktopQuery);
@@ -125,26 +127,6 @@ export function Editor({
     };
   }, []);
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setPop(null);
-        setPagesOpen(false);
-        setSettingsOpen(false);
-      }
-
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z" && !event.shiftKey) {
-        const target = event.target;
-        if (target instanceof HTMLElement && target.isContentEditable) return;
-        event.preventDefault();
-        undoRef.current();
-      }
-    }
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   function pageLabel() {
     return pages.find((page) => page.path === path)?.label ?? "this page";
   }
@@ -164,8 +146,7 @@ export function Editor({
     }
 
     if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as { error?: string } | null;
-      setSave({ phase: "error", label: body?.error ?? "Could not save this page." });
+      setSave({ phase: "error", label: "Not saved yet" });
       return;
     }
 
@@ -200,7 +181,25 @@ export function Editor({
     undoing.current = false;
   }
 
-  undoRef.current = undo;
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setPop(null);
+        setPagesOpen(false);
+        setSettingsOpen(false);
+      }
+
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z" && !event.shiftKey) {
+        const target = event.target;
+        if (target instanceof HTMLElement && target.isContentEditable) return;
+        event.preventDefault();
+        undo();
+      }
+    }
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   function changeText(id: string, patch: Record<string, unknown>) {
     schedule({
@@ -232,7 +231,7 @@ export function Editor({
 
   function setSlide(patch: { kicker?: string; title?: string }) {
     const current = draftRef.current;
-    const props = { ...(current.root?.props ?? {}), title: current.root?.props?.title ?? "Personal Spaces", ...patch };
+    const props = { ...(current.root?.props ?? {}), title: current.root?.props?.title ?? copy.thesisTitle, ...patch };
     schedule({
       ...current,
       root: { ...current.root, props },
@@ -396,7 +395,14 @@ export function Editor({
                 className="absolute left-0 z-50 mt-2 rounded-3xl bg-white shadow-2xl"
                 onMouseDown={(event) => event.stopPropagation()}
               >
-                <MenuEditor menu={pages} onMenu={setPages} onSave={(phase, label) => setSave({ phase, label })} />
+                <MenuEditor
+                  menu={pages}
+                  onMenu={(next) => {
+                    pagesRef.current = next;
+                    setPages(next);
+                  }}
+                  onSave={(phase, label) => setSave({ phase, label })}
+                />
               </div>
             ) : null}
           </span>
@@ -417,6 +423,16 @@ export function Editor({
           Undo
         </button>
         <SaveMark note={save} />
+        {save.phase === "error" ? (
+          <button
+            type="button"
+            className="rounded-full px-3 py-2 text-sm font-bold"
+            style={{ background: "#f3f1ef", color: "#181818" }}
+            onClick={() => void persist(draftRef.current)}
+          >
+            Retry
+          </button>
+        ) : null}
         <span className="group relative shrink-0" data-editor-menu>
           <button
             type="button"

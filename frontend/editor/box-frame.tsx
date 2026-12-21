@@ -89,11 +89,25 @@ export function BoxFrame({
   const dragging = useRef(false);
   const liveRef = useRef<BoxGeom | null>(placed);
   const [live, setLive] = useState<BoxGeom | null>(placed);
-  liveRef.current = live;
+  const [moving, setMoving] = useState(false);
+  const [seen, setSeen] = useState(placed);
 
   useEffect(() => {
-    if (!dragging.current) setLive(placed);
-  }, [placed]);
+    liveRef.current = live;
+  }, [live]);
+
+  const same =
+    seen === placed ||
+    (seen !== null &&
+      placed !== null &&
+      seen.x === placed.x &&
+      seen.y === placed.y &&
+      seen.width === placed.width &&
+      seen.height === placed.height);
+  if (!moving && !same) {
+    setSeen(placed);
+    setLive(placed);
+  }
 
   function track(kind: "move" | Corner, event: ReactPointerEvent<HTMLElement>) {
     if (event.button !== 0) return;
@@ -114,6 +128,7 @@ export function BoxFrame({
         if (Math.hypot(move.clientX - origin.x, move.clientY - origin.y) < 3) return;
         active = true;
         dragging.current = true;
+        setMoving(true);
       }
       move.preventDefault();
       const next = moved(origin.frame, kind, dx, dy);
@@ -126,6 +141,7 @@ export function BoxFrame({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       dragging.current = false;
+      setMoving(false);
       if (active && liveRef.current) onChange(liveRef.current);
     }
 
@@ -134,7 +150,7 @@ export function BoxFrame({
   }
 
   const box = live ?? placed;
-  const absolute = box !== null && (placed !== null || dragging.current || live !== placed);
+  const absolute = box !== null && (placed !== null || moving || live !== placed);
 
   return (
     <div

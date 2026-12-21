@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
-import { canPublish, getSupabase, isMissingTable } from "@/backend/supabase";
+import { canPublish, getSupabase } from "@/backend/supabase";
 
 /**
  * The editor password lives in Supabase as a hash.
@@ -15,9 +15,6 @@ type AccessRow = {
   password_hash: string;
   token_version: number;
 };
-
-const passwordBucket = "editor-access";
-const passwordFile = "password.json";
 
 function readStoredRow(value: unknown): AccessRow | null {
   if (!value || typeof value !== "object") {
@@ -105,52 +102,6 @@ export function sessionVersion(token: string | undefined) {
   }
 }
 
-async function readPasswordFile(): Promise<AccessRow | "missing" | "error"> {
-  const supabase = getSupabase();
-  if (!supabase) {
-    return "error";
-  }
-
-  const created = await supabase.storage.createBucket(passwordBucket, { public: false });
-  if (created.error && !/already exists/i.test(created.error.message)) {
-    return "error";
-  }
-
-  const downloaded = await supabase.storage.from(passwordBucket).download(passwordFile);
-  if (downloaded.error) {
-    if (/not found|404/i.test(downloaded.error.message)) {
-      return "missing";
-    }
-    return "error";
-  }
-
-  try {
-    const parsed = JSON.parse(await downloaded.data.text()) as unknown;
-    return readStoredRow(parsed) ?? "missing";
-  } catch {
-    return "error";
-  }
-}
-
-async function writePasswordFile(row: AccessRow) {
-  const supabase = getSupabase();
-  if (!supabase) {
-    return "Supabase is not configured.";
-  }
-
-  const created = await supabase.storage.createBucket(passwordBucket, { public: false });
-  if (created.error && !/already exists/i.test(created.error.message)) {
-    return "Supabase could not store the editor password.";
-  }
-
-  const uploaded = await supabase.storage.from(passwordBucket).upload(passwordFile, JSON.stringify(row), {
-    upsert: true,
-    contentType: "application/json",
-  });
-
-  return uploaded.error ? "Supabase could not store the editor password." : null;
-}
-
 export async function readEditorAccess(): Promise<AccessRow | "missing" | "unconfigured" | "error"> {
   if (!canPublish()) {
     return "unconfigured";
@@ -167,16 +118,12 @@ export async function readEditorAccess(): Promise<AccessRow | "missing" | "uncon
     .eq("id", 1)
     .maybeSingle();
 
-  const fromTable = !error && data ? readStoredRow(data) : null;
-  if (fromTable) {
-    return fromTable;
-  }
-
-  if (error && !isMissingTable(error.code)) {
+  if (error) {
     return "error";
   }
 
-  return readPasswordFile();
+  const fromTable = data ? readStoredRow(data) : null;
+  return fromTable ?? "missing";
 }
 
 export async function editorIsSignedIn() {
@@ -203,21 +150,15 @@ export async function saveEditorPassword(password: string) {
   }
 
   const tokenVersion = current === "missing" ? 1 : current.token_version + 1;
-  const next = {
-    password_hash: hashPassword(password),
-    token_version: tokenVersion,
-  };
-  const stored = await writePasswordFile(next);
-  if (stored) {
-    return { ok: false as const, error: stored };
-  }
-
-  await supabase.from("editor_access").upsert({
+  const table = await supabase.from("editor_access").upsert({
     id: 1,
-    password_hash: next.password_hash,
+    password_hash: hashPassword(password),
     token_version: tokenVersion,
     updated_at: new Date().toISOString(),
   });
+  if (table.error) {
+    return { ok: false as const, error: "Supabase could not store the editor password." };
+  }
 
   return { ok: true as const, tokenVersion };
 }

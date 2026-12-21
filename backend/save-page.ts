@@ -1,5 +1,6 @@
 import { isEditablePath } from "@/backend/menu";
 import { isStoredPage } from "@/backend/pages";
+import { writeBackup } from "@/backend/backup";
 import { canPublish, getSupabase, isMissingTable } from "@/backend/supabase";
 
 /**
@@ -56,6 +57,7 @@ export async function savePage(input: unknown): Promise<SavePageResult> {
   });
 
   if (error) {
+    await writeBackup(`page-${payload.path.replace(/\W+/g, "-")}-${Date.now()}.json`, JSON.stringify(payload.data));
     return {
       ok: false,
       status: 500,

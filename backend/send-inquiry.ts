@@ -1,9 +1,56 @@
+import nodemailer from "nodemailer";
+
 /**
  * Emails one inquiry to the studio address.
- * FormSubmit delivers the message. The first message also asks that inbox to confirm the address.
+ * The visitor is Reply-To. The app password is never logged.
  */
 
 const studio = "dhiogoceramics@gmail.com";
+
+export type MailResult = {
+  ok: boolean;
+  error: string;
+  accepted: string[];
+  rejected: string[];
+  messageId: string;
+};
+
+function addressList(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (typeof item === "string") return [item];
+    if (item && typeof item === "object" && "address" in item && typeof item.address === "string") return [item.address];
+    return [];
+  });
+}
+
+export function mailLooksSent(result: { accepted?: unknown; rejected?: unknown; messageId?: unknown }, recipient: string) {
+  const accepted = addressList(result.accepted).map((item) => item.toLowerCase());
+  const rejected = addressList(result.rejected);
+  return accepted.includes(recipient.toLowerCase()) && rejected.length === 0 && typeof result.messageId === "string" && result.messageId.length > 0;
+}
+
+function transport() {
+  const user = process.env.GMAIL_USER?.trim();
+  const pass = process.env.GMAIL_APP_PASSWORD?.trim();
+  if (!user || !pass) return null;
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: { user, pass },
+  });
+}
+
+export async function verifyMail() {
+  const mailer = transport();
+  if (!mailer) return { ok: false as const, error: "Email is not set up yet." };
+  try {
+    await mailer.verify();
+    return { ok: true as const, error: "" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Email is not working.";
+    return { ok: false as const, error: message.replace(/pass(word)?[^ ]*/gi, "password") };
+  }
+}
 
 export async function sendInquiryEmail(input: {
   name: string;
@@ -11,39 +58,49 @@ export async function sendInquiryEmail(input: {
   message: string;
   files: File[];
   mode: "full" | "notice";
-}) {
-  const body = new FormData();
-  body.set("name", input.name);
-  body.set("email", input.email);
-  body.set("_replyto", input.email);
-  body.set("_template", "table");
-
-  if (input.mode === "notice") {
-    body.set("_subject", "New inquiry in the portfolio editor");
-    body.set("message", `${input.name} sent an inquiry. Open Settings in the editor to read it.`);
-  } else {
-    body.set("_subject", "Inquiry from the portfolio site");
-    body.set("message", input.message || "(no message)");
-    for (const file of input.files) {
-      body.append("attachment", file, file.name);
-    }
+}): Promise<MailResult> {
+  const mailer = transport();
+  if (!mailer) {
+    return { ok: false, error: "Email is not set up yet.", accepted: [], rejected: [], messageId: "" };
   }
 
-  const response = await fetch(`https://formsubmit.co/ajax/${studio}`, {
-    method: "POST",
-    headers: { Accept: "application/json" },
-    body,
-    signal: AbortSignal.timeout(12000),
-  }).catch(() => null);
-
-  if (!response) {
-    return { ok: false as const, error: "The email could not be sent." };
+  const attachments = [];
+  for (const file of input.files) {
+    attachments.push({
+      filename: file.name,
+      content: Buffer.from(await file.arrayBuffer()),
+      contentType: file.type,
+    });
   }
 
-  const payload = (await response.json().catch(() => null)) as { success?: string; message?: string } | null;
-  if (!response.ok || payload?.success !== "true") {
-    return { ok: false as const, error: "The email could not be sent." };
-  }
+  try {
+    const result = await mailer.sendMail({
+      from: process.env.GMAIL_USER,
+      to: studio,
+      replyTo: input.email,
+      subject: input.mode === "notice" ? "New inquiry in the portfolio editor" : "Inquiry from the portfolio site",
+      text:
+        input.mode === "notice"
+          ? `${input.name} sent an inquiry. Open Settings in the editor to read it.`
+          : `${input.name}\n${input.email}\n\n${input.message || "(no message)"}`,
+      attachments: input.mode === "notice" ? [] : attachments,
+    });
 
-  return { ok: true as const };
+    const accepted = addressList(result.accepted);
+    const rejected = addressList(result.rejected);
+    const messageId = typeof result.messageId === "string" ? result.messageId : "";
+    const ok = mailLooksSent({ accepted, rejected, messageId }, studio);
+    console.log("inquiry email", { accepted, rejected, messageId });
+    return {
+      ok,
+      error: ok ? "" : "The email was not accepted.",
+      accepted,
+      rejected,
+      messageId,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The email could not be sent.";
+    console.log("inquiry email failed", message.replace(/pass(word)?[^ ]*/gi, "password"));
+    return { ok: false, error: "The email could not be sent.", accepted: [], rejected: [], messageId: "" };
+  }
 }

@@ -32,8 +32,16 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env
-.env*.local
+.env.*
 !.env.example
+
+# local editor files, instruction files, and color backups
+.cursor/
+AGENTS.md
+CLAUDE.md
+.cursorrules
+Editor_Fixes*.md
+saved-colors-backup*.json
 
 # vercel
 .vercel
