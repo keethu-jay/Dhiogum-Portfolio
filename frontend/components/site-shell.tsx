@@ -60,11 +60,11 @@ export function SiteShell({
           .site-menu-panel { transition: none; }
         }
         .reel-scroll-hint {
-          color: #faf7f2;
+          color: var(--foreground);
           font-size: 2.75rem;
           line-height: 1;
           opacity: 0.4;
-          text-shadow: 0 0 16px #000;
+          text-shadow: 0 0 16px var(--ink);
         }
         .reel-scroll-hint-left { animation: reel-nudge-left 1.5s ease-in-out infinite; }
         .reel-scroll-hint-right { animation: reel-nudge-right 1.5s ease-in-out infinite; }
@@ -85,7 +85,7 @@ export function SiteShell({
           {board && !onEditLook ? (
             <span className={nameClass}>
               <SiteWords field="name" />
-              <SitePicture imageKey="header-vases" editing={board} className="h-8 w-auto sm:h-11 [filter:drop-shadow(0.5px_0_0_#FAF7F2)_drop-shadow(-0.5px_0_0_#FAF7F2)_drop-shadow(0_0.5px_0_#FAF7F2)_drop-shadow(0_-0.5px_0_#FAF7F2)]" />
+              <SitePicture imageKey="header-vases" editing={board} className="header-vases h-8 w-auto sm:h-11" />
             </span>
           ) : onEditLook ? (
             <button
@@ -99,12 +99,12 @@ export function SiteShell({
               }}
             >
               <SiteWords field="name" />
-              <SitePicture imageKey="header-vases" editing={board} className="h-8 w-auto sm:h-11 [filter:drop-shadow(0.5px_0_0_#FAF7F2)_drop-shadow(-0.5px_0_0_#FAF7F2)_drop-shadow(0_0.5px_0_#FAF7F2)_drop-shadow(0_-0.5px_0_#FAF7F2)]" />
+              <SitePicture imageKey="header-vases" editing={board} className="header-vases h-8 w-auto sm:h-11" />
             </button>
           ) : (
             <Link href="/" className={nameClass}>
               <SiteWords field="name" />
-              <SitePicture imageKey="header-vases" editing={board} className="h-8 w-auto sm:h-11 [filter:drop-shadow(0.5px_0_0_#FAF7F2)_drop-shadow(-0.5px_0_0_#FAF7F2)_drop-shadow(0_0.5px_0_#FAF7F2)_drop-shadow(0_-0.5px_0_#FAF7F2)]" />
+              <SitePicture imageKey="header-vases" editing={board} className="header-vases h-8 w-auto sm:h-11" />
             </Link>
           )}
           <SiteMenu path={path} menu={menu} hrefFor={onEditLook || board ? editHref : undefined} onRename={onRename} board={board} />

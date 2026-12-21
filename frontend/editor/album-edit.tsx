@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { portfolioOrder, type AlbumSettings, type CatalogWork, type PictureCrop } from "@/backend/artwork";
+import { cssPaint } from "@/frontend/components/palette";
+import { PaletteField } from "@/frontend/components/palette-field";
 import { ReplacePicture } from "@/frontend/editor/replace-picture";
 
 type AlbumEditValue = {
@@ -198,7 +200,7 @@ export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
 
   const crop = picture.album?.crop ?? { x: 0.5, y: 0.5, zoom: 1 };
   const frame = picture.album?.frame ?? { width: picture.width, height: picture.height };
-  const border = picture.album?.border ?? { color: "#C9864A", width: 3 };
+  const border = picture.album?.border ?? { color: "line", width: 3 };
 
   function commit(next: { crop?: PictureCrop; frame?: AlbumSettings["frame"]; border?: AlbumSettings["border"] }) {
     const zoom = Math.min(3, Math.max(1, next.crop?.zoom ?? crop.zoom));
@@ -228,8 +230,8 @@ export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
         </button>
       </div>
       <div
-        className="relative w-full cursor-grab overflow-hidden bg-[#150c0c] active:cursor-grabbing"
-        style={{ aspectRatio: `${frame.width} / ${frame.height}`, border: `${border.width}px solid ${border.color}` }}
+        className="relative w-full cursor-grab overflow-hidden bg-background active:cursor-grabbing"
+        style={{ aspectRatio: `${frame.width} / ${frame.height}`, border: `${border.width}px solid ${cssPaint(border.color, border.color)}` }}
         onPointerDown={(event) => {
           drag.current = { x: event.clientX, y: event.clientY, cropX: crop.x, cropY: crop.y };
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -274,24 +276,7 @@ export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
           onChange={(event) => commit({ crop: { ...crop, zoom: Number(event.target.value) } })}
         />
       </label>
-      <label className="flex items-center gap-2 text-sm">
-        Border color
-        <input
-          type="color"
-          value={border.color}
-          onChange={(event) => commit({ border: { ...border, color: event.target.value } })}
-          className="h-8 w-8 cursor-pointer rounded-full border border-[#d7d7d7] bg-transparent p-0"
-        />
-        <input
-          value={border.color}
-          onChange={(event) => {
-            const color = event.target.value;
-            if (/^#[0-9a-fA-F]{6}$/.test(color)) commit({ border: { ...border, color } });
-          }}
-          className="w-24 rounded-full border border-[#d7d7d7] px-2 py-1 font-mono text-sm"
-          aria-label="Border color hex"
-        />
-      </label>
+      <PaletteField label="Border color" value={border.color} onChange={(color) => commit({ border: { ...border, color } })} />
       <NumberField label="Border width" value={border.width} min={0} max={40} onCommit={(width) => commit({ border: { ...border, width } })} />
       <NumberField label="Box width" value={frame.width} min={40} max={4000} onCommit={(width) => commit({ frame: { ...frame, width } })} />
       <NumberField label="Box height" value={frame.height} min={40} max={4000} onCommit={(height) => commit({ frame: { ...frame, height } })} />

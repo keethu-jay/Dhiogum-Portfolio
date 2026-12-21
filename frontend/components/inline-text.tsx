@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { escapeHtml, plainToInline, safeHref, sanitizeInline } from "@/frontend/blocks/rich-text";
+import { isPaint, paintHex } from "@/frontend/components/palette";
+import { PaletteField } from "@/frontend/components/palette-field";
 
 const fonts = ["Clash Display", "Space Grotesk", "Georgia"] as const;
 
@@ -193,7 +195,7 @@ function FormatBar({
         bold: commandOn("bold"),
         italic: commandOn("italic"),
         underline: commandOn("underline"),
-        color: cssColor(element instanceof HTMLElement ? element.style.color : "") || cssColor(element ? getComputedStyle(element).color : "") || "#faf7f2",
+        color: cssColor(element instanceof HTMLElement ? element.style.color : "") || cssColor(element ? getComputedStyle(element).color : "") || paintHex("foreground"),
       });
       if (!linking) setLink(href);
       if (!sizeFocus.current) setSizeText(String(fontPixels(element)));
@@ -204,15 +206,17 @@ function FormatBar({
   }, [linking, root]);
 
   function paint(color: string) {
-    if (!/^#[0-9a-fA-F]{6}$/.test(color)) return;
+    if (!isPaint(color)) return;
+    const hex = paintHex(color);
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
     const selection = window.getSelection();
     if (range.current && selection) {
       selection.removeAllRanges();
       selection.addRange(range.current);
     }
     document.execCommand("styleWithCSS", false, "true");
-    document.execCommand("foreColor", false, color);
-    setBox((current) => (current ? { ...current, color } : current));
+    document.execCommand("foreColor", false, hex);
+    setBox((current) => (current ? { ...current, color: hex } : current));
   }
 
   function mark(command: "bold" | "italic" | "underline" | "unlink") {
@@ -305,12 +309,10 @@ function FormatBar({
               +
             </button>
           </span>
-          <input
-            type="color"
-            aria-label="Text color"
-            value={/^#[0-9a-fA-F]{6}$/.test(headingColor) ? headingColor : "#c9864a"}
-            className="h-9 w-9 cursor-pointer rounded-lg border border-[#e4e0db] bg-white p-1"
-            onChange={(event) => onStyle({ headingColor: event.target.value })}
+          <PaletteField
+            label="Text color"
+            value={isPaint(headingColor) ? headingColor : "line"}
+            onChange={(headingColor) => onStyle({ headingColor })}
           />
         </>
       ) : (
@@ -384,13 +386,7 @@ function FormatBar({
               +
             </button>
           </span>
-          <input
-            type="color"
-            aria-label="Text color"
-            value={box.color}
-            className="h-9 w-9 cursor-pointer rounded-lg border border-[#e4e0db] bg-white p-1"
-            onChange={(event) => paint(event.target.value)}
-          />
+          <PaletteField label="Text color" value={box.color} onChange={paint} />
           <button type="button" className={tool(linking || Boolean(box.href))} onClick={() => setLinking(true)}>
             Link
           </button>

@@ -231,7 +231,7 @@ export function ReelActions({
 
   if (layout === "icons") {
     return (
-      <div className="flex items-center gap-1 rounded-full bg-[#2a2624]/92 p-1 shadow-lg">
+      <div className="flex items-center gap-1 rounded-full bg-ink/92 p-1 shadow-lg">
         {items.map((item) => (
           <button
             key={item.name}
@@ -244,7 +244,7 @@ export function ReelActions({
               if (item.name === "crop") event.preventDefault();
               item.run();
             }}
-            className="grid h-10 w-10 place-items-center rounded-full text-[#C9864A] hover:bg-white/10 disabled:opacity-40"
+            className="grid h-10 w-10 place-items-center rounded-full text-line hover:bg-white/10 disabled:opacity-40"
           >
             <Icon name={item.name} />
           </button>
@@ -263,7 +263,7 @@ export function ReelActions({
           onClick={item.run}
           className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-base font-bold hover:bg-[#f3f3f3] disabled:opacity-40"
         >
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f6f1ea] text-[#C9864A]">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f6f1ea] text-line">
             <Icon name={item.name} />
           </span>
           {item.label}
@@ -341,7 +341,7 @@ export function ReelSideMenu() {
         </button>
       </div>
       <div
-        className="relative w-full cursor-grab overflow-hidden bg-[#150c0c] active:cursor-grabbing"
+        className="relative w-full cursor-grab overflow-hidden bg-background active:cursor-grabbing"
         style={{ aspectRatio: `${picture.width} / ${picture.height}` }}
         onPointerDown={(event) => {
           drag.current = { x: event.clientX, y: event.clientY, cropX: crop.x, cropY: crop.y };
@@ -392,7 +392,7 @@ export function ReelSideMenu() {
         onClick={() => void reel.remove(picture.id)}
         className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-base font-bold hover:bg-[#f3f3f3] disabled:opacity-40"
       >
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f6f1ea] text-[#C9864A]">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f6f1ea] text-line">
           <Icon name="delete" />
         </span>
         Delete this picture

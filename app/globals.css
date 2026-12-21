@@ -3,17 +3,20 @@
 /* Site colors and the two font families. Tailwind reads the names below. */
 
 :root {
-  /* Ink is the page. Cream is the reading text. Copper marks headings and rules.
-     Rust is for buttons and the menu. Brown is for side panels and form cards. */
-  --background: #150c0c;
-  --foreground: #faf7f2;
-  --muted: #c9864a;
-  --line: #c9864a;
-  --accent: #a8380f;
-  --accent-foreground: #faf7f2;
-  --card: #5c1f10;
-  --panel: #5c1f10;
-  --ink: #150c0c;
+  /* Ink is the page. Pale text is for reading. Tan is for captions.
+     Copper marks headings and rules. The button orange uses dark text. */
+  --background: #250D00;
+  --foreground: #EBEFEE;
+  --muted: #CCB499;
+  --line: #C8906D;
+  --accent: #BB6C43;
+  --accent-hover: #C8906D;
+  --accent-foreground: #250D00;
+  --card: #3D240E;
+  --panel: #3D240E;
+  --ink: #250D00;
+  --white: #FFFFFF;
+  --black: #000000;
 }
 
 @theme inline {
@@ -22,10 +25,13 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-foreground: var(--accent-foreground);
   --color-card: var(--card);
   --color-panel: var(--panel);
   --color-ink: var(--ink);
+  --color-white: var(--white);
+  --color-black: var(--black);
   --font-sans: var(--font-space-grotesk);
   --font-display: var(--font-clash-display);
 }
@@ -72,11 +78,20 @@ a {
 }
 
 .reel-scroll-hint {
-  color: #faf7f2;
+  color: var(--foreground);
   font-size: 2.75rem;
   line-height: 1;
   opacity: 0.4;
-  text-shadow: 0 0 16px #000;
+  text-shadow: 0 0 16px var(--ink);
+}
+
+.header-vases {
+  filter: drop-shadow(0.5px 0 0 var(--foreground)) drop-shadow(-0.5px 0 0 var(--foreground)) drop-shadow(0 0.5px 0 var(--foreground)) drop-shadow(0 -0.5px 0 var(--foreground));
+}
+
+.bg-accent:hover,
+.site-button:hover {
+  background: var(--accent-hover);
 }
 
 .reel-scroll-hint-left {
@@ -126,7 +141,7 @@ h2,
 h3 {
   font-family: var(--font-clash-display), sans-serif;
   text-wrap: balance;
-  color: var(--muted);
+  color: var(--line);
 }
 
 h1 {

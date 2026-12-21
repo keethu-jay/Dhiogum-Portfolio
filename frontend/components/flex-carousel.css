@@ -43,7 +43,7 @@
 }
 
 .flex-carousel:focus-visible {
-  box-shadow: inset 0 0 0 2px rgba(128, 128, 140, 0.55);
+  box-shadow: inset 0 0 0 2px var(--line);
 }
 
 .flex-carousel__caption {
@@ -62,7 +62,7 @@
   text-align: center;
   animation: flex-carousel-reveal 900ms ease both;
   color: var(--foreground);
-  text-shadow: 0 2px 12px #000;
+  text-shadow: 0 2px 12px var(--ink);
 }
 
 .flex-carousel__title {

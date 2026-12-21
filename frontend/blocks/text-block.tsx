@@ -8,6 +8,7 @@ import { ContactCard } from "@/frontend/components/contact-card";
 import { SitePicture } from "@/frontend/components/site-picture";
 import { EditableWords, InlineRoot } from "@/frontend/components/inline-text";
 import { PageSection } from "@/frontend/components/page-section";
+import { cssPaint, isPaint } from "@/frontend/components/palette";
 import { BoxFrame, type BoxGeom } from "@/frontend/editor/box-frame";
 
 const headingFonts: Record<string, string> = {
@@ -67,13 +68,13 @@ export function TextBlock({
   const headingStyle: CSSProperties = {
     fontSize: size,
     fontFamily: headingFonts[font],
-    color: /^#[0-9a-fA-F]{6}$/.test(headingColor ?? "") ? headingColor : undefined,
+    color: headingColor && isPaint(headingColor) ? cssPaint(headingColor) : undefined,
   };
   const shown = thesis ? body.replace(/^Thesis Statement:\s*/i, "") : body;
   const [focus, setFocus] = useState<number | null>(null);
   const paragraphs = paragraphList(shown, Boolean(editing));
   const [first, ...rest] = paragraphs;
-  const headingClass = "font-bold leading-tight tracking-tight text-muted";
+  const headingClass = "font-bold leading-tight tracking-tight text-line";
 
   function write(index: number, value: string) {
     const next = paragraphList(shown, true);

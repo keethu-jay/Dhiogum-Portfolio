@@ -15,21 +15,21 @@ export function PasswordField({
   const [visible, setVisible] = useState(false);
 
   return (
-    <span className="flex overflow-hidden rounded-full border-[3px] border-[#FAF7F2]">
+    <span className="flex overflow-hidden rounded-full border-[3px] border-foreground">
       <input
         name={name}
         type={visible ? "text" : "password"}
         required
         minLength={minLength}
         autoComplete={autoComplete}
-        className="min-w-0 flex-1 bg-black px-3 py-2 text-lg text-[#FAF7F2] outline-none"
+        className="min-w-0 flex-1 bg-background px-3 py-2 text-lg text-foreground outline-none"
       />
       <button
         type="button"
         aria-label={visible ? "Hide password" : "Show password"}
         aria-pressed={visible}
         onClick={() => setVisible((current) => !current)}
-        className="px-3 text-[#FAF7F2]"
+        className="px-3 text-foreground"
       >
         {visible ? (
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">

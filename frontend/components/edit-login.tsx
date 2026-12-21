@@ -31,8 +31,8 @@ export function EditLogin({ next }: { next: string }) {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-black px-6 text-[#FAF7F2]">
-      <form onSubmit={onSubmit} className="w-full max-w-sm border-[3px] border-[#FAF7F2] p-6">
+    <main className="flex min-h-svh items-center justify-center bg-background px-6 text-foreground">
+      <form onSubmit={onSubmit} className="w-full max-w-sm border-[3px] border-foreground p-6">
         <h1 className="font-display text-3xl font-bold">Edit</h1>
         <label className="mt-6 flex flex-col gap-2 text-lg font-bold">
           Password
@@ -41,7 +41,7 @@ export function EditLogin({ next }: { next: string }) {
         <button
           type="submit"
           disabled={pending}
-          className="mt-6 rounded-full bg-[#C9864A] px-5 py-3 font-display text-lg font-bold text-[#150C0C] disabled:opacity-60"
+          className="site-button mt-6 rounded-full bg-accent px-5 py-3 font-display text-lg font-bold text-accent-foreground disabled:opacity-60"
         >
           {pending ? "Checking…" : "Continue"}
         </button>

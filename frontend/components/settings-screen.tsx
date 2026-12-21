@@ -67,8 +67,8 @@ export function SettingsScreen({
   }
 
   return (
-    <main className="min-h-svh bg-[#150C0C] text-[#FAF7F2]">
-      <header className="flex items-center justify-between gap-4 border-b-[3px] border-[#C9864A] px-5 py-4">
+    <main className="min-h-svh bg-background text-foreground">
+      <header className="flex items-center justify-between gap-4 border-b-[3px] border-line px-5 py-4">
         <span className="flex items-center gap-4">
           <Link href="/edit" className="font-display text-lg font-bold underline">
             Back to the editor
@@ -92,8 +92,7 @@ export function SettingsScreen({
               type="button"
               aria-current={tab === item.id ? "page" : undefined}
               onClick={() => setTab(item.id)}
-              className="rounded-full px-4 py-2 text-sm font-bold"
-              style={{ background: tab === item.id ? "#C9864A" : "#5C1F10", color: tab === item.id ? "#150C0C" : "#FAF7F2" }}
+              className={`rounded-full px-4 py-2 text-sm font-bold ${tab === item.id ? "bg-line text-ink" : "bg-panel text-foreground"}`}
             >
               {item.label}
             </button>
@@ -107,7 +106,7 @@ export function SettingsScreen({
         {tab === "visitors" ? (
           <>
             <h1 className="font-display text-4xl font-bold">Viewers</h1>
-            <p className="font-display text-6xl font-bold text-[#C9864A]">{viewers.count}</p>
+            <p className="font-display text-6xl font-bold text-line">{viewers.count}</p>
             <p className="text-lg">Unique browsers that have opened the site. A browser is counted once.</p>
             {viewers.count > dayTotal ? (
               <p className="text-base">Earlier visits were stored only as this total. New visits are listed by day.</p>
@@ -118,8 +117,8 @@ export function SettingsScreen({
               {days.map(([day, count]) => (
                 <li key={day} className="grid grid-cols-[7rem_1fr_3rem] items-center gap-3 text-sm">
                   <span>{day}</span>
-                  <span className="h-3 rounded-full bg-[#5C1F10]">
-                    <span className="block h-3 rounded-full bg-[#C9864A]" style={{ width: `${(count / peak) * 100}%` }} />
+                  <span className="h-3 rounded-full bg-panel">
+                    <span className="block h-3 rounded-full bg-line" style={{ width: `${(count / peak) * 100}%` }} />
                   </span>
                   <span className="text-right font-bold">{count}</span>
                 </li>
@@ -140,7 +139,7 @@ export function SettingsScreen({
         {tab === "inquiries" ? (
           <>
             <h1 className="font-display text-4xl font-bold">Inquiries</h1>
-            <fieldset className="flex flex-col gap-3 border-[3px] border-[#C9864A] p-4">
+            <fieldset className="flex flex-col gap-3 border-[3px] border-line p-4">
               <legend className="px-2 font-bold">Email</legend>
               <label className="flex items-start gap-3">
                 <input type="radio" name="mail" checked={mode === "full"} onChange={() => void choose("full")} />
@@ -155,7 +154,7 @@ export function SettingsScreen({
             {rows.length === 0 ? <p className="text-lg">No inquiries yet.</p> : null}
             <ul className="flex flex-col gap-4">
               {rows.map((item) => (
-                <li key={item.id} className="border-[3px] border-[#5C1F10] p-4">
+                <li key={item.id} className="border-[3px] border-panel p-4">
                   <p className="font-display text-2xl font-bold">{item.name}</p>
                   <p className="text-sm">{item.email}</p>
                   <p className="mt-1 text-sm">{new Date(item.createdAt).toLocaleString()}</p>

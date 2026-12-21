@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { CatalogWork } from "@/backend/artwork";
 import { LiveText } from "@/frontend/components/inline-text";
+import { cssPaint, isPaint } from "@/frontend/components/palette";
 import { clampFocus, useAlbumEdit } from "@/frontend/editor/album-edit";
 
 function frameOf(work: CatalogWork) {
@@ -81,7 +82,7 @@ export function ThesisSlideshow({
     if (!node) return;
     const box = node.getBoundingClientRect();
     const origin = { x: event.clientX, y: event.clientY, width: frame.width, height: frame.height, box };
-    const tone = border.color.startsWith("#") ? border : { color: "#C9864A", width: border.width };
+    const tone = isPaint(border.color) || border.color.startsWith("var(") ? border : { color: "line", width: border.width };
 
     function move(ev: PointerEvent) {
       const dx = ev.clientX - origin.x;
@@ -143,7 +144,7 @@ export function ThesisSlideshow({
             style={{
               aspectRatio: `${frame.width} / ${frame.height}`,
               width: `min(100%, ${(32 * frame.width) / frame.height}rem)`,
-              border: `${border.width}px solid ${border.color}`,
+              border: `${border.width}px solid ${cssPaint(border.color, border.color)}`,
               boxSizing: "border-box",
             }}
           >
@@ -194,7 +195,7 @@ export function ThesisSlideshow({
                             zoom,
                           },
                           frame,
-                          border: border.color.startsWith("#") ? border : { color: "#C9864A", width: border.width },
+                          border: isPaint(border.color) || border.color.startsWith("var(") ? border : { color: "line", width: border.width },
                         });
                       }
 
@@ -229,7 +230,7 @@ export function ThesisSlideshow({
               <>
                 <div role="button" aria-label="Drag the right edge to resize the frame" className="absolute bottom-3 right-0 top-3 z-20 w-2 cursor-ew-resize" style={{ touchAction: "none" }} onPointerDown={(event) => resizeFrame("e", event)} />
                 <div role="button" aria-label="Drag the bottom edge to resize the frame" className="absolute bottom-0 left-3 right-3 z-20 h-2 cursor-ns-resize" style={{ touchAction: "none" }} onPointerDown={(event) => resizeFrame("s", event)} />
-                <div role="button" aria-label="Drag the corner to resize the frame" className="absolute bottom-0 right-0 z-30 h-5 w-5 border-2 border-[#faf7f2] bg-[#c9864a]" style={{ cursor: "nwse-resize", touchAction: "none" }} onPointerDown={(event) => resizeFrame("se", event)} />
+                <div role="button" aria-label="Drag the corner to resize the frame" className="absolute bottom-0 right-0 z-30 h-5 w-5 border-2 border-foreground bg-line" style={{ cursor: "nwse-resize", touchAction: "none" }} onPointerDown={(event) => resizeFrame("se", event)} />
               </>
             ) : null}
           </div>

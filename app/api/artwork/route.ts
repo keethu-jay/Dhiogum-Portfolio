@@ -4,6 +4,7 @@ import type { AlbumSettings, CatalogWork } from "@/backend/artwork";
 import { loadCatalog, saveCatalog } from "@/backend/catalog";
 import { editorIsSignedIn } from "@/backend/editor-auth";
 import { removeStoredPicture, storePicture } from "@/backend/picture-files";
+import { isPaint } from "@/frontend/components/palette";
 
 function readCrop(value: unknown) {
   if (!value || typeof value !== "object") {
@@ -36,7 +37,7 @@ function readAlbum(value: unknown) {
   const border = album.border as { color?: unknown; width?: unknown } | undefined;
   const width = typeof frame?.width === "number" ? Math.round(frame.width) : undefined;
   const height = typeof frame?.height === "number" ? Math.round(frame.height) : undefined;
-  const color = typeof border?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(border.color) ? border.color : undefined;
+  const color = typeof border?.color === "string" && (isPaint(border.color) || border.color.startsWith("var(")) ? border.color : undefined;
   const thickness = typeof border?.width === "number" ? Math.min(40, Math.max(0, Math.round(border.width))) : undefined;
 
   return {
@@ -189,7 +190,7 @@ export async function PATCH(request: Request) {
         album: {
           crop: item.album?.crop ?? { x: 0.5, y: 0.5, zoom: 1 },
           frame: parsed?.frame ?? item.album?.frame ?? { width: item.width, height: item.height },
-          border: parsed?.border ?? item.album?.border ?? { color: "#C9864A", width: 3 },
+          border: parsed?.border ?? item.album?.border ?? { color: "line", width: 3 },
         },
       };
     });

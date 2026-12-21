@@ -7,6 +7,7 @@ import "react-photo-album/masonry.css";
 import { portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
 import { LiveText } from "@/frontend/components/inline-text";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
+import { cssPaint } from "@/frontend/components/palette";
 import { useAlbumEdit } from "@/frontend/editor/album-edit";
 
 type AlbumPhoto = Photo & {
@@ -23,7 +24,7 @@ type AlbumPhoto = Photo & {
 
 function framed(work: CatalogWork) {
   const crop = work.album?.crop ?? { x: 0.5, y: 0.5, zoom: 1 };
-  const border = work.album?.border ?? { color: "#C9864A", width: 3 };
+  const border = work.album?.border ?? { color: "line", width: 3 };
   return {
     width: work.album?.frame?.width ?? work.width,
     height: work.album?.frame?.height ?? work.height,
@@ -48,7 +49,7 @@ function PositionField({ value, max, onCommit }: { value: number; max: number; o
       max={max}
       value={text}
       aria-label={`Picture order, ${value} of ${max}`}
-      className="w-12 rounded-full bg-[#2a2624]/90 px-2 py-1 text-center text-sm font-bold text-[#faf7f2]"
+      className="w-12 rounded-full bg-ink/90 px-2 py-1 text-center text-sm font-bold text-foreground"
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.preventDefault();
@@ -90,7 +91,7 @@ function frameProps(props: { className?: string; style?: CSSProperties }, photo:
       boxSizing: "border-box" as const,
       width: "100%",
       aspectRatio: "var(--react-photo-album--photo-width) / var(--react-photo-album--photo-height)",
-      border: `${photo.borderWidth}px solid ${photo.borderColor}`,
+      border: `${photo.borderWidth}px solid ${cssPaint(photo.borderColor, photo.borderColor)}`,
     },
   };
 }
@@ -331,7 +332,7 @@ export function PortfolioAlbum({
                   <div className="absolute right-2 top-2 z-20">
                     <PositionField value={photo.position} max={photo.count} onCommit={(position) => place(photo.id, position)} />
                   </div>
-                  <div className={`absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#2a2624]/90 px-2 py-1 ${edit?.selectedId === photo.id ? "opacity-100" : "opacity-0 transition-opacity group-hover/tools:opacity-100"}`}>
+                  <div className={`absolute left-2 top-2 flex items-center gap-1 rounded-full bg-ink/90 px-2 py-1 ${edit?.selectedId === photo.id ? "opacity-100" : "opacity-0 transition-opacity group-hover/tools:opacity-100"}`}>
                     <button
                       type="button"
                       aria-label={`Crop ${photo.title}`}
@@ -370,7 +371,7 @@ export function PortfolioAlbum({
                     </Link>
                   </div>
                   <div
-                    className="absolute inset-x-1 bottom-1 z-20 rounded bg-black/75 px-2 py-1 text-center text-[#FAF7F2]"
+                    className="absolute inset-x-1 bottom-1 z-20 rounded bg-ink/75 px-2 py-1 text-center text-foreground"
                     onMouseDown={(event) => event.stopPropagation()}
                   >
                     <LiveText as="p" text={photo.title} onCommit={(title) => saveWords(photo.id, { title })} className="block font-display text-xl font-bold" />

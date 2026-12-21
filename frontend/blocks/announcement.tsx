@@ -47,14 +47,14 @@ export function Announcement({
 
   if (layout === "banner") {
     return (
-      <section className="relative w-full bg-[#C9864A]">
+      <section className="relative w-full bg-line">
         {src ? (
           <img src={src} alt="" className="h-48 w-full object-cover sm:h-80" />
         ) : (
           <div className="h-36 w-full sm:h-56" />
         )}
         {title || date ? (
-          <div className="absolute inset-x-0 bottom-0 bg-black/45 px-4 py-4 text-[#FAF7F2] sm:px-8 sm:py-6">
+          <div className="absolute inset-x-0 bottom-0 bg-ink/45 px-4 py-4 text-foreground sm:px-8 sm:py-6">
             {date || editing ? (
               <LiveText
                 as="p"
@@ -82,7 +82,7 @@ export function Announcement({
       <PageSection className="py-8 sm:py-12">
         <div className="grid items-center gap-5 sm:grid-cols-2 sm:gap-8">
           {src ? (
-            <img src={src} alt="" className="w-full border-[3px] border-muted object-cover" />
+            <img src={src} alt="" className="w-full border-[3px] border-line object-cover" />
           ) : null}
           {copy}
         </div>

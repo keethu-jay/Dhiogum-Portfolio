@@ -292,7 +292,7 @@ export function PageCanvas({
 
                   return (
                     <div key={id || item.type} className="relative">
-                      <div inert className={selected ? "outline outline-[3px] outline-[#C9864A]" : undefined}>
+                      <div inert className={selected ? "outline outline-[3px] outline-line" : undefined}>
                         <BlockView item={item} />
                       </div>
                       <button

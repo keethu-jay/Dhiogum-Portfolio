@@ -1,21 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { TextBoxProps } from "@/backend/content-types";
 import { plainToInline } from "@/frontend/blocks/rich-text";
 import { EditableWords, InlineRoot } from "@/frontend/components/inline-text";
+import { cssPaint, isPaint, paintHex } from "@/frontend/components/palette";
+import { PaletteField } from "@/frontend/components/palette-field";
 import { BoxFrame } from "@/frontend/editor/box-frame";
 
-function hexColor(value: string) {
-  return /^#[0-9a-fA-F]{6}$/.test(value) ? value : "";
+function fillOf(value: string) {
+  return isPaint(value) ? value : "";
 }
 
 function inkFor(fill: string) {
-  const n = Number.parseInt(fill.slice(1), 16);
+  const lightNames = new Set(["foreground", "muted", "line", "white"]);
+  if (lightNames.has(fill)) return "var(--ink)";
+  if (fill === "background" || fill === "panel" || fill === "accent" || fill === "black") return "var(--foreground)";
+  const hex = /^#[0-9a-fA-F]{6}$/.test(fill) ? fill : paintHex(fill, "");
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return "var(--foreground)";
+  const n = Number.parseInt(hex.slice(1), 16);
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;
   const b = n & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? "#150C0C" : "#FAF7F2";
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? "var(--ink)" : "var(--foreground)";
 }
 
 /** A text box that can be dragged from its bar, resized from a corner, and given a fill. */
@@ -38,13 +45,14 @@ export function TextBox({
   onChange?: (patch: Partial<TextBoxProps>) => void;
   onRemove?: () => void;
 }) {
-  const [hex, setHex] = useState(background);
-
-  useEffect(() => {
-    setHex(background);
-  }, [background]);
-
-  const fill = hexColor(hex);
+  const [typed, setTyped] = useState<string | null>(null);
+  const [seen, setSeen] = useState(background);
+  if (seen !== background) {
+    setSeen(background);
+    setTyped(null);
+  }
+  const chosen = typed ?? background;
+  const fill = fillOf(chosen);
   const words = "text-lg leading-8 [&_a]:underline";
   const body = editing && onChange ? (
     <InlineRoot headingSize={32} headingFont="Clash Display" onStyle={() => undefined}>
@@ -65,8 +73,8 @@ export function TextBox({
           width,
           height,
           order: Math.round(y) * 100000 + Math.round(x),
-          background: hexColor(background) || "transparent",
-          color: hexColor(background) ? inkFor(hexColor(background)) : undefined,
+          background: fill ? cssPaint(fill) : "transparent",
+          color: fill ? inkFor(fill) : undefined,
         }}
         dangerouslySetInnerHTML={{ __html: plainToInline(text) }}
       />
@@ -80,43 +88,30 @@ export function TextBox({
       selected={Boolean(selected)}
       onSelect={onSelect}
       onRemove={onRemove}
-      background={fill || "transparent"}
+      background={fill ? cssPaint(fill) : "transparent"}
       color={fill ? inkFor(fill) : undefined}
       toolbar={
-        <label className="flex items-center gap-1" data-box-control="" onPointerDown={(event) => event.stopPropagation()}>
-          Background
-          <input
-            type="color"
-            aria-label="Background color"
-            value={fill || "#faf7f2"}
-            className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-            onChange={(event) => setHex(event.target.value)}
-            onBlur={() => onChange({ background: hexColor(hex) })}
-          />
-          <input
-            value={hex}
-            aria-label="Background hex"
-            placeholder="None"
-            className="w-20 rounded border border-[#d7d7d7] px-1 py-0.5 font-mono text-xs"
-            onChange={(event) => {
-              const next = event.target.value;
-              setHex(next);
-              if (hexColor(next) || next.trim() === "") onChange({ background: hexColor(next) });
-            }}
-          />
+        <span className="flex items-center gap-1" data-box-control="" onPointerDown={(event) => event.stopPropagation()}>
+          {fill ? (
+            <PaletteField label="Background" value={fill} onChange={(next) => onChange({ background: next })} />
+          ) : (
+            <button type="button" className="underline" onClick={() => onChange({ background: "foreground" })}>
+              Background
+            </button>
+          )}
           {fill ? (
             <button
               type="button"
               className="underline"
               onClick={() => {
-                setHex("");
+                setTyped("");
                 onChange({ background: "" });
               }}
             >
               None
             </button>
           ) : null}
-        </label>
+        </span>
       }
     >
       {body}

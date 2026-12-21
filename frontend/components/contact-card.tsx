@@ -105,17 +105,17 @@ export function ContactCard({ className = "" }: { className?: string }) {
     <aside
       ref={ref}
       data-contact-card=""
-      className={`relative flex w-full flex-col border-[3px] border-[#150C0C] bg-[#C9864A] p-4 text-[#150C0C] ${className}`}
+      className={`relative flex w-full flex-col border-[3px] border-ink bg-line p-4 text-ink ${className}`}
       style={
         box
           ? {
               width: `min(100%, ${box.width}px)`,
               height: box.height,
               maxWidth: "100%",
-              outline: selected ? "2px solid #faf7f2" : undefined,
+              outline: selected ? "2px solid var(--foreground)" : undefined,
             }
           : selected
-            ? { outline: "2px solid #faf7f2" }
+            ? { outline: "2px solid var(--foreground)" }
             : undefined
       }
       onPointerDown={
@@ -162,7 +162,7 @@ export function ContactCard({ className = "" }: { className?: string }) {
                         aria-label={`Link for ${line.text || "contact"}`}
                         placeholder="https:// or mailto:"
                         onChange={(event) => changeLine(line.id, { href: event.target.value })}
-                        className="mt-1 w-full border border-[#150C0C]/40 bg-transparent px-1 py-0.5 text-xs"
+                        className="mt-1 w-full border border-ink/40 bg-transparent px-1 py-0.5 text-xs"
                       />
                     </div>
                     <button

@@ -165,7 +165,7 @@ export function BoxFrame({
         height: absolute ? box?.height : undefined,
         background,
         color,
-        outline: selected ? "2px solid #C9864A" : undefined,
+        outline: selected ? "2px solid var(--line)" : undefined,
       }}
       onPointerDown={(event) => {
         if (event.target instanceof Element && event.target.closest("[data-box-control]")) return;

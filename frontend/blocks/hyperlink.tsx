@@ -20,7 +20,7 @@ export function Hyperlink({
       {label || editing ? (
         <a
           href={safe ? href : undefined}
-          className="inline-block border-[3px] border-[#C9864A] bg-[#C9864A] px-5 py-3 font-display text-xl font-bold text-[#150C0C]"
+          className="inline-block border-[3px] border-line bg-line px-5 py-3 font-display text-xl font-bold text-ink"
           onClick={editing ? (event) => event.preventDefault() : undefined}
         >
           <LiveText text={label} onCommit={editing ? (value) => editing({ label: value }) : undefined} />

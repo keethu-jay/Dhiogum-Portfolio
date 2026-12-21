@@ -62,8 +62,8 @@ export function SiteMenu({
   function readTone() {
     if (!board || !buttonRef.current) return;
     const style = getComputedStyle(buttonRef.current);
-    const accent = style.getPropertyValue("--accent").trim() || "#a8380f";
-    const ink = style.getPropertyValue("--accent-foreground").trim() || "#faf7f2";
+    const accent = style.getPropertyValue("--accent").trim() || "var(--accent)";
+    const ink = style.getPropertyValue("--accent-foreground").trim() || "var(--accent-foreground)";
     setTone({ background: accent, color: ink, ["--accent" as string]: accent, ["--accent-foreground" as string]: ink });
   }
 
@@ -133,7 +133,7 @@ export function SiteMenu({
         aria-label="Close menu"
         tabIndex={open ? 0 : -1}
         onClick={() => setOpen(false)}
-        className={`${board ? "fixed inset-0 z-[70]" : "fixed inset-0 z-30"} bg-black/60 ${open ? "block" : "hidden"}`}
+        className={`${board ? "fixed inset-0 z-[70]" : "fixed inset-0 z-30"} bg-ink/60 ${open ? "block" : "hidden"}`}
       />
       <nav
         id="site-menu"

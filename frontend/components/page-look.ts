@@ -1,14 +1,21 @@
 import type { CSSProperties } from "react";
 import type { PageLook } from "@/backend/content-types";
+import { cssPaint, isPaint, remapSavedColor } from "@/frontend/components/palette";
 
 export const defaultLook: PageLook = {
-  background: "#150c0c",
-  foreground: "#faf7f2",
-  muted: "#c9864a",
-  accent: "#a8380f",
-  panel: "#5c1f10",
+  background: "background",
+  foreground: "foreground",
+  muted: "line",
+  accent: "accent",
+  panel: "panel",
   font: "site",
 };
+
+function storedColor(value: unknown, fallback: string) {
+  if (typeof value !== "string") return fallback;
+  const next = remapSavedColor(value);
+  return isPaint(next) ? next : fallback;
+}
 
 export function readLook(value: unknown): PageLook | undefined {
   if (!value || typeof value !== "object") {
@@ -16,21 +23,23 @@ export function readLook(value: unknown): PageLook | undefined {
   }
 
   const look = value as Partial<PageLook>;
-  if (typeof look.background !== "string" || !/^#[0-9a-fA-F]{6}$/.test(look.background)) {
+  if (typeof look.background !== "string" || !isPaint(remapSavedColor(look.background))) {
     return undefined;
   }
 
-  const color = (input: unknown, fallback: string) =>
-    typeof input === "string" && /^#[0-9a-fA-F]{6}$/.test(input) ? input : fallback;
-
   return {
-    background: look.background,
-    foreground: color(look.foreground, defaultLook.foreground),
-    muted: color(look.muted, defaultLook.muted),
-    accent: color(look.accent, defaultLook.accent),
-    panel: color(look.panel, defaultLook.panel),
+    background: remapSavedColor(look.background),
+    foreground: storedColor(look.foreground, defaultLook.foreground),
+    muted: storedColor(look.muted, defaultLook.muted),
+    accent: storedColor(look.accent, defaultLook.accent),
+    panel: storedColor(look.panel, defaultLook.panel),
     font: look.font === "serif" || look.font === "sans" ? look.font : "site",
   };
+}
+
+/** A saved name that matches the variable is left alone, so the stylesheet value still wins. */
+function paintOrSkip(stored: string, ownName: string) {
+  return stored === ownName ? undefined : cssPaint(stored);
 }
 
 /** CSS variables for one page. Headings, frames, and panels read these names. */
@@ -40,17 +49,31 @@ export function pageLookProps(look: PageLook | undefined): { className: string; 
     return { className: "" };
   }
 
-  const style: CSSProperties & Record<string, string> = {
-    background: stored.background,
-    color: stored.foreground,
-    "--background": stored.background,
-    "--foreground": stored.foreground,
-    "--muted": stored.muted,
-    "--line": stored.muted,
-    "--accent": stored.accent,
-    "--panel": stored.panel,
-    "--card": stored.panel,
-  };
+  const background = paintOrSkip(stored.background, "background");
+  const foreground = paintOrSkip(stored.foreground, "foreground");
+  const heading = stored.muted === "line" ? undefined : cssPaint(stored.muted);
+  const accent = paintOrSkip(stored.accent, "accent");
+  const panel = paintOrSkip(stored.panel, "panel");
+
+  const style: CSSProperties & Record<string, string> = {};
+  if (background) {
+    style.background = background;
+    style["--background"] = background;
+    style["--ink"] = background;
+  }
+  if (foreground) {
+    style.color = foreground;
+    style["--foreground"] = foreground;
+  }
+  if (heading) {
+    style["--muted"] = heading;
+    style["--line"] = heading;
+  }
+  if (accent) style["--accent"] = accent;
+  if (panel) {
+    style["--panel"] = panel;
+    style["--card"] = panel;
+  }
 
   if (stored.font === "serif") {
     style.fontFamily = "Georgia, 'Palatino Linotype', Palatino, serif";
@@ -62,6 +85,6 @@ export function pageLookProps(look: PageLook | undefined): { className: string; 
 
   return {
     className: stored.font === "site" ? "" : "page-look-custom",
-    style,
+    style: Object.keys(style).length ? style : undefined,
   };
 }

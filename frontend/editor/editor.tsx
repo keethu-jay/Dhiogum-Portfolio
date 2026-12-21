@@ -280,14 +280,14 @@ export function Editor({
   }
 
   if (desktop === null) {
-    return <main className="min-h-svh bg-black" />;
+    return <main className="min-h-svh bg-background" />;
   }
 
   if (!desktop) {
     return (
-      <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-black px-6 text-center text-[#FAF7F2]">
+      <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-6 text-center text-foreground">
         <p className="font-display text-3xl font-bold">Editing is available on a desktop.</p>
-        <Link href={path} className="border-[3px] border-[#FAF7F2] px-4 py-2 font-display text-lg font-bold">
+        <Link href={path} className="border-[3px] border-foreground px-4 py-2 font-display text-lg font-bold">
           Back
         </Link>
       </main>
@@ -309,7 +309,7 @@ export function Editor({
   );
   const colors = (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-bold" style={{ color: "#E8893A" }}>
+      <h2 className="text-lg font-bold" style={{ color: "var(--line)" }}>
         Colors
       </h2>
       <PageLookField value={readLook((draft.root?.props as { look?: unknown } | undefined)?.look)} onChange={setLook} />
@@ -317,15 +317,15 @@ export function Editor({
   );
   const addElements = (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-bold" style={{ color: "#E8893A" }}>
+      <h2 className="text-lg font-bold" style={{ color: "var(--line)" }}>
         Add Element
       </h2>
       {addable.map((type) => (
         <button
           key={type}
           type="button"
-          className="rounded-full px-4 py-2.5 text-base font-bold text-white"
-          style={{ background: "#E8893A" }}
+          className="rounded-full px-4 py-2.5 text-base font-bold text-ink"
+          style={{ background: "var(--line)" }}
           onClick={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
             addSection(type, { top: box.top, left: Math.max(16, box.left - 280) });

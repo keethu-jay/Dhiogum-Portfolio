@@ -96,7 +96,7 @@ export function InquiryForm({
           as="h1"
           text={heading}
           onCommit={editing ? (value) => editing({ heading: value }) : undefined}
-          className="font-display text-4xl font-bold leading-tight tracking-tight text-muted sm:text-6xl"
+          className="font-display text-4xl font-bold leading-tight tracking-tight text-line sm:text-6xl"
         />
         <LiveText
           as="p"
