@@ -259,7 +259,9 @@ const FlexCarousel = ({
   onSelect,
   onHover,
   className = '',
-  style
+  style,
+  carouselLabel = 'Image carousel',
+  emptyLabel = 'No pictures yet.'
 }) => {
   const containerRef = useRef(null);
   const settingsRef = useRef(null);
@@ -1282,10 +1284,10 @@ const FlexCarousel = ({
       style={{ ...style, '--flex-carousel-half': `${Math.min(Math.max(cardHeight, 0.05), 1) * 50}%` }}
       role="region"
       aria-roledescription={list.length ? 'carousel' : undefined}
-      aria-label={list.length ? 'Image carousel' : 'No pictures yet'}
+      aria-label={list.length ? carouselLabel : emptyLabel}
       tabIndex={list.length ? 0 : undefined}
     >
-      {list.length === 0 ? <p className="flex-carousel__empty">No pictures yet.</p> : null}
+      {list.length === 0 ? <p className="flex-carousel__empty">{emptyLabel}</p> : null}
       {list.length > 0 && captions && current && revealed && (
         <div
           className="flex-carousel__caption"

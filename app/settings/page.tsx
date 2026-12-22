@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { editorIsSignedIn } from "@/backend/editor-auth";
 import { listInquiries, readMailMode } from "@/backend/inquiry-log";
+import { readSiteCopy } from "@/backend/site-copy";
 import { readViewerLog } from "@/backend/viewers";
 import { EditLogin } from "@/frontend/components/edit-login";
 import { SettingsScreen } from "@/frontend/components/settings-screen";
@@ -18,7 +19,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { tab } = await searchParams;
   const open = tabs.find((item) => item === tab) ?? "visitors";
 
-  return <SettingsScreen key={open} tab={open} viewers={await readViewerLog()} inquiries={await listInquiries()} mailMode={await readMailMode()} />;
+  return <SettingsScreen key={open} tab={open} viewers={await readViewerLog()} inquiries={await listInquiries()} mailMode={await readMailMode()} copy={await readSiteCopy()} />;
 }
 
 export const dynamic = "force-dynamic";

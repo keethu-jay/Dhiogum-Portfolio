@@ -3,7 +3,7 @@
 import type { Data } from "@puckeditor/core";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import type { CatalogWork } from "@/backend/artwork";
+import { artworkNeedsDetails, type CatalogWork } from "@/backend/artwork";
 import type { Components, TextBlockProps } from "@/backend/content-types";
 import type { MenuItem } from "@/backend/menu";
 import { Announcement } from "@/frontend/blocks/announcement";
@@ -149,6 +149,9 @@ export function PageCanvas({
             Double-click any words to edit them. Drag a text box from its bar, pull a corner to resize, and Delete removes it.
           </>
         )}
+        {works.some((work) => artworkNeedsDetails(work)) ? (
+          <span className="mt-2 block font-bold">{copy.needsTitle}: {works.filter((work) => artworkNeedsDetails(work)).length}</span>
+        ) : null}
       </p>
       <div className="overflow-hidden" style={{ width: boardWidth * zoom, height: height * zoom, margin: "16px auto 32px" }}>
         <div

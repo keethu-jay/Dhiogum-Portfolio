@@ -1,7 +1,5 @@
 import { getSupabase } from "@/backend/supabase";
 import { defaultSiteCopy, readCopy, type SiteCopy } from "@/backend/site-words";
-import { writeBackup } from "@/backend/backup";
-
 /** Saved site words. Each phrase is one row in site_text. */
 
 function copyFromRows(rows: { key: string; value: string }[]): SiteCopy {
@@ -47,16 +45,10 @@ export async function saveSiteCopy(patch: Partial<SiteCopy>) {
   const next = readCopy({ ...(await readSiteCopy()), ...patch });
 
   const probe = await supabase.from("site_text").select("key").limit(1);
-  if (probe.error) {
-    await writeBackup(`copy-${Date.now()}.json`, JSON.stringify(next));
-    return null;
-  }
+  if (probe.error) return null;
 
   const saved = await supabase.from("site_text").upsert(rowsFromCopy(next));
-  if (saved.error) {
-    await writeBackup(`copy-${Date.now()}.json`, JSON.stringify(next));
-    return null;
-  }
+  if (saved.error) return null;
   return next;
 }
 

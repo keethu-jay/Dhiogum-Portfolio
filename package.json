@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:email": "node scripts/test-email.mjs",
+    "test:email": "node --experimental-strip-types scripts/test-email.mjs",
     "test:mail-rules": "node scripts/test-mail-rules.mjs",
     "test:e2e": "node scripts/test-e2e.mjs",
     "test:contrast": "node scripts/test-contrast.mjs",
@@ -15,22 +15,22 @@
     "test:hover-menu": "node scripts/test-hover-menu.mjs",
     "test:order": "node --experimental-strip-types scripts/test-order.mjs",
     "test:thesis-grid": "node scripts/test-thesis-grid.mjs",
-    "test:page-menu": "node scripts/test-page-menu.mjs"
+    "test:page-menu": "node scripts/test-page-menu.mjs",
+    "test:placeholders": "node scripts/test-placeholders.mjs"
   },
   "dependencies": {
     "@puckeditor/core": "^0.24.2",
     "@supabase/supabase-js": "^2.119.2",
     "next": "16.4.6",
-    "nodemailer": "^10.6.10",
     "ogl": "^1.0.11",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-photo-album": "^3.6.2"
+    "react-photo-album": "^3.6.2",
+    "resend": "^6.51.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
-    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

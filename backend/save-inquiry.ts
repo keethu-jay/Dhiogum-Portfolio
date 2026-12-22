@@ -70,6 +70,7 @@ export async function saveInquiry(form: FormData): Promise<SaveInquiryResult> {
     emailStatus: "",
     emailError: "",
     emailSentAt: "",
+    emailId: "",
   });
 
   if (!stored) {
@@ -78,7 +79,7 @@ export async function saveInquiry(form: FormData): Promise<SaveInquiryResult> {
 
   const mode = await readMailMode();
   const mailed = await sendInquiryEmail({ name, email, message, files, mode });
-  await updateInquiryMail(id, mailed.ok ? "sent" : "failed", mailed.error);
+  await updateInquiryMail(id, mailed.ok ? "sent" : "failed", mailed.error, mailed.id);
 
   return { ok: true };
 }

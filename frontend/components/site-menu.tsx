@@ -38,7 +38,7 @@ export function SiteMenu({
 }) {
   const href = hrefFor ?? ((pagePath: string) => pagePath);
   const router = useRouter();
-  const { save } = useSiteCopy();
+  const { copy, save } = useSiteCopy();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const clicks = useRef(0);
   const wait = useRef<number | null>(null);
@@ -134,7 +134,7 @@ export function SiteMenu({
     <>
       <button
         type="button"
-        aria-label="Close menu"
+        aria-label={copy.closeMenu}
         tabIndex={open ? 0 : -1}
         onClick={() => setOpen(false)}
         className={`${board ? "fixed inset-0 z-[70]" : "fixed inset-0 z-30"} bg-ink/60 ${open ? "block" : "hidden"}`}
@@ -189,7 +189,7 @@ export function SiteMenu({
         }}
         className="site-menu-toggle relative z-50 inline-flex min-h-11 items-center gap-3 bg-background px-2 py-1 font-display text-lg font-bold sm:text-xl"
       >
-        <span className="sr-only">{open ? "Close menu" : "Menu"}</span>
+        <span className="sr-only">{open ? copy.closeMenu : copy.menuLabel}</span>
         <span aria-hidden="true" className="flex w-8 flex-col gap-1.5">
           <span className="h-[3px] w-full bg-foreground" />
           <span className="h-[3px] w-full bg-foreground" />

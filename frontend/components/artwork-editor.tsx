@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { CatalogWork } from "@/backend/artwork";
+import { artworkAlt, artworkNeedsDetails, type CatalogWork } from "@/backend/artwork";
+import { NeedsDetails } from "@/frontend/components/artwork-facts";
 import type { PageLook } from "@/backend/content-types";
 import { FramedPicture } from "@/frontend/components/framed-picture";
 import { pageLookProps } from "@/frontend/components/page-look";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 import { useStayInEditor } from "@/frontend/editor/stay-in-editor";
 
 /** The single picture page, with fields for the title, year, and medium. */
@@ -24,6 +26,7 @@ export function ArtworkEditor({
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const appearance = pageLookProps(look);
+  const { copy } = useSiteCopy();
   useStayInEditor();
   const field = "w-full rounded-2xl border-[3px] bg-transparent px-4 py-4 text-xl font-bold outline-none";
 
@@ -37,7 +40,7 @@ export function ArtworkEditor({
     });
     const body = (await response.json().catch(() => null)) as { error?: string } | null;
     setPending(false);
-    setStatus(response.ok ? "Saved" : (body?.error ?? "Could not save this picture."));
+    setStatus(response.ok ? copy.savedLabel : (body?.error ?? copy.notSavedYet));
   }
 
   return (
@@ -47,7 +50,7 @@ export function ArtworkEditor({
           href={backHref}
           className="inline-block rounded-full border-[3px] border-muted px-4 py-2 font-display text-lg font-bold text-foreground"
         >
-          Back
+          {copy.backLabel}
         </Link>
         <button
           type="button"
@@ -55,12 +58,13 @@ export function ArtworkEditor({
           disabled={pending}
           className="rounded-full bg-muted px-4 py-2 font-display text-lg font-bold text-ink disabled:opacity-60"
         >
-          {pending ? "Saving…" : "Save"}
+          {pending ? copy.savingLabel : copy.saveLabel}
         </button>
         {status ? <p className="text-lg font-bold">{status}</p> : null}
+        {artworkNeedsDetails({ title, medium, year }) ? <NeedsDetails work={{ title, medium, year }} label={copy.needsTitle} /> : null}
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-8 lg:flex-row lg:items-center lg:gap-8 lg:px-10">
-        <FramedPicture work={{ ...work, title }} maxHeight="calc(100dvh - 12rem)" alt={`${title}, ${work.medium}, ${work.year}`} />
+        <FramedPicture work={{ ...work, title, medium, year }} maxHeight="calc(100dvh - 12rem)" alt={artworkAlt({ title, medium, year })} />
         <form
           className="flex w-full max-w-xs shrink-0 flex-col gap-3"
           onSubmit={(event) => {
@@ -69,15 +73,15 @@ export function ArtworkEditor({
           }}
         >
           <label className="text-sm font-bold">
-            Title
+            {copy.titleField}
             <input value={title} onChange={(event) => setTitle(event.target.value)} className={`${field} border-muted bg-muted text-ink`} />
           </label>
           <label className="text-sm font-bold">
-            Medium
+            {copy.mediumField}
             <input value={medium} onChange={(event) => setMedium(event.target.value)} className={`${field} border-panel bg-panel`} />
           </label>
           <label className="text-sm font-bold">
-            Year
+            {copy.yearField}
             <input value={year} onChange={(event) => setYear(event.target.value)} className={`${field} border-accent bg-accent text-accent-foreground`} />
           </label>
         </form>

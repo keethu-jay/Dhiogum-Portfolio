@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CatalogWork, PictureCrop } from "@/backend/artwork";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 import { ReplacePicture } from "@/frontend/editor/replace-picture";
 
 type ReelEditValue = {
@@ -230,10 +231,11 @@ export function ReelActions({
   onDelete: () => void;
   onCrop?: () => void;
 }) {
+  const { copy } = useSiteCopy();
   const items = [
-    { name: "add" as const, label: "Add a picture", run: onAdd },
-    { name: "delete" as const, label: "Delete this picture", run: onDelete },
-    ...(onCrop ? [{ name: "crop" as const, label: "Crop this picture", run: onCrop }] : []),
+    { name: "add" as const, label: copy.addAPicture, run: onAdd },
+    { name: "delete" as const, label: copy.deleteThisPicture, run: onDelete },
+    ...(onCrop ? [{ name: "crop" as const, label: copy.cropThisPicture, run: onCrop }] : []),
   ];
 
   if (layout === "icons") {
@@ -321,6 +323,7 @@ export function HomeFocal() {
 /** Full-size side menu for the picture that was clicked. */
 export function ReelSideMenu() {
   const reel = useReelEdit();
+  const { copy } = useSiteCopy();
   const drag = useRef<{ x: number; y: number; cropX: number; cropY: number } | null>(null);
   if (!reel || !reel.selectedId) return null;
 
@@ -343,7 +346,7 @@ export function ReelSideMenu() {
     <div className="flex flex-col gap-3 border-b border-[#d7d0c8] pb-4">
       <div className="flex items-center justify-between gap-3">
         <p className="font-bold">This picture</p>
-        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={reel.close} aria-label="Close">
+        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={reel.close} aria-label={copy.closeLabel}>
           ✕
         </button>
       </div>

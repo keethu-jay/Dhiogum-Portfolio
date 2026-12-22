@@ -1,98 +1,72 @@
-import nodemailer from "nodemailer";
+import { readFileSync } from "node:fs";
+import { sendInquiryEmail } from "../backend/send-inquiry.ts";
 
-/** Sends one test inquiry. Ethereal is the default. --live uses Gmail. */
+/** Mocked Resend checks. --live sends one real message to INQUIRY_TO_EMAIL. */
+
+for (const line of readFileSync(".env", "utf8").split(/\r?\n/)) {
+  const cut = line.indexOf("=");
+  if (cut < 1 || line.startsWith("#")) continue;
+  const key = line.slice(0, cut).trim();
+  const value = line.slice(cut + 1).trim();
+  if (key && process.env[key] === undefined) process.env[key] = value;
+}
 
 const live = process.argv.includes("--live");
+const sample = {
+  name: "Test",
+  email: "visitor@example.com",
+  message: "Test inquiry from the portfolio site.",
+  files: [],
+  mode: "full",
+};
 
-function addressList(value) {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => (typeof item === "string" ? [item] : []));
-}
-
-function mailLooksSent(result, recipient) {
-  const accepted = addressList(result.accepted).map((item) => item.toLowerCase());
-  const rejected = addressList(result.rejected);
-  return accepted.includes(recipient.toLowerCase()) && rejected.length === 0 && typeof result.messageId === "string" && result.messageId.length > 0;
-}
-
-async function account() {
-  if (!live) return nodemailer.createTestAccount();
-  const user = process.env.GMAIL_USER?.trim();
-  const pass = process.env.GMAIL_APP_PASSWORD?.trim();
-  if (!user || !pass) throw new Error("Gmail is not set up.");
-  return { user, pass, smtp: { host: "smtp.gmail.com", port: 465, secure: true } };
-}
-
-const created = await account();
-const transport = live
-  ? nodemailer.createTransport({ service: "gmail", auth: { user: created.user, pass: created.pass } })
-  : nodemailer.createTransport({
-      host: created.smtp.host,
-      port: created.smtp.port,
-      secure: created.smtp.secure,
-      auth: { user: created.user, pass: created.pass },
-    });
-
-const picture = Buffer.from(
-  "R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==",
-  "base64",
-);
-
-const result = await transport.sendMail({
-  from: created.user,
-  to: live ? "dhiogoceramics@gmail.com" : created.user,
-  replyTo: "visitor@example.com",
-  subject: "Portfolio email test",
-  text: "Test inquiry with a picture.",
-  attachments: [{ filename: "picture.gif", content: picture, contentType: "image/gif" }],
-});
-
-console.log("accepted", result.accepted);
-console.log("rejected", result.rejected);
-console.log("messageId", result.messageId);
-if (!live) console.log("preview", nodemailer.getTestMessageUrl(result));
-if (!mailLooksSent(result, live ? "dhiogoceramics@gmail.com" : created.user)) {
-  console.error("The test email was not accepted.");
-  process.exit(1);
+function fakeMailer(handler) {
+  return { emails: { send: handler } };
 }
 
 if (!live) {
-  const bad = nodemailer.createTransport({
-    host: created.smtp.host,
-    port: created.smtp.port,
-    secure: created.smtp.secure,
-    auth: { user: created.user, pass: "wrong-app-password" },
-  });
-  let wrongPassword = false;
-  try {
-    await bad.sendMail({ from: created.user, to: created.user, subject: "bad password", text: "no" });
-  } catch {
-    wrongPassword = true;
-  }
-  if (!wrongPassword) {
-    console.error("A wrong app password was accepted.");
+  const success = await sendInquiryEmail(sample, fakeMailer(async () => ({ data: { id: "msg_1" }, error: null })));
+  if (!success.ok || success.id !== "msg_1") {
+    console.error("A successful send was not accepted.");
     process.exit(1);
   }
-  console.log("wrong password rejected");
+  console.log("success accepted");
 
-  const rejected = await transport.sendMail({
-    from: created.user,
-    to: "not-an-email",
-    subject: "rejected recipient",
-    text: "no",
-  }).catch((error) => error);
-  const rejectedList = rejected && typeof rejected === "object" && "rejected" in rejected ? rejected.rejected : ["not-an-email"];
-  if (mailLooksSent({ accepted: rejected.accepted ?? [], rejected: rejectedList, messageId: rejected.messageId ?? "" }, "not-an-email")) {
+  const failed = await sendInquiryEmail(sample, fakeMailer(async () => ({ data: null, error: { message: "rejected" } })));
+  if (failed.ok) {
+    console.error("An error result was treated as sent.");
+    process.exit(1);
+  }
+  console.log("error not treated as sent");
+
+  const missing = await sendInquiryEmail(sample, null);
+  if (missing.ok || missing.error !== "Email is not set up yet.") {
+    console.error("A missing key was not reported.");
+    process.exit(1);
+  }
+  console.log("missing key reported");
+
+  const rejected = await sendInquiryEmail(sample, fakeMailer(async () => ({ data: null, error: { message: "Invalid recipient" } })));
+  if (rejected.ok) {
     console.error("A rejected recipient was treated as sent.");
     process.exit(1);
   }
   console.log("rejected recipient not treated as sent");
+
+  const big = new File([new Uint8Array(2_000_001)], "big.jpg", { type: "image/jpeg" });
+  const tooBig = await sendInquiryEmail({ ...sample, files: [big] }, fakeMailer(async () => ({ data: { id: "msg_2" }, error: null })));
+  if (tooBig.ok) {
+    console.error("A picture over 2 MB was accepted.");
+    process.exit(1);
+  }
+  console.log("picture over the limit is blocked");
+} else {
+  const liveResult = await sendInquiryEmail(sample);
+  if (!liveResult.ok || !liveResult.id) {
+    console.error(liveResult.error || "The live email was not accepted.");
+    process.exit(1);
+  }
+  console.log("live email accepted", liveResult.id);
 }
 
-const tooBig = Buffer.alloc(2_000_001);
-if (tooBig.length <= 2_000_000) {
-  console.error("The picture limit check failed.");
-  process.exit(1);
-}
-console.log("picture over the limit is blocked");
 console.log("email tests passed");

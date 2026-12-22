@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { artworkAlt } from "@/backend/artwork";
+import { artworkAlt, artworkFacts } from "@/backend/artwork";
+import { ArtworkFacts } from "@/frontend/components/artwork-facts";
 import type { Artwork, PortfolioListProps } from "@/backend/content-types";
 import { LiveText } from "@/frontend/components/inline-text";
 import { PageSection } from "@/frontend/components/page-section";
@@ -66,16 +67,20 @@ export function PortfolioList({
                   className="h-auto w-full"
                 />
               ) : null}
+              {editing ? (
               <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-lg">
                 <span className="font-display font-bold">
-                  <LiveText text={work.title} onCommit={editing ? (value) => writeWork(index, { title: value }) : undefined} />
+                  <LiveText text={work.title} onCommit={(value) => writeWork(index, { title: value })} />
                   {", "}
-                  <LiveText text={work.year} onCommit={editing ? (value) => writeWork(index, { year: value }) : undefined} />
+                  <LiveText text={work.year} onCommit={(value) => writeWork(index, { year: value })} />
                 </span>
-                {work.medium || editing ? (
-                  <LiveText text={work.medium} onCommit={editing ? (value) => writeWork(index, { medium: value }) : undefined} className="text-muted" />
-                ) : null}
+                <LiveText text={work.medium} onCommit={(value) => writeWork(index, { medium: value })} className="text-muted" />
               </div>
+              ) : artworkFacts(work).title || artworkFacts(work).year || artworkFacts(work).medium ? (
+              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-lg">
+                <ArtworkFacts work={work} titleClass="font-display font-bold" lineClass="text-muted" />
+              </div>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { MasonryPhotoAlbum, type Photo } from "react-photo-album";
 import "react-photo-album/masonry.css";
-import { artworkAlt, portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
+import { artworkAlt, artworkFacts, artworkNeedsDetails, portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
+import { ArtworkFacts, NeedsDetails } from "@/frontend/components/artwork-facts";
 import { LiveText } from "@/frontend/components/inline-text";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { cssPaint } from "@/frontend/components/palette";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 import { useAlbumEdit } from "@/frontend/editor/album-edit";
 
 type AlbumPhoto = Photo & {
@@ -129,6 +131,7 @@ export function PortfolioAlbum({
   albumWidth?: number;
 }) {
   const edit = useAlbumEdit();
+  const { copy } = useSiteCopy();
   const [list, setList] = useState(works);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -289,7 +292,10 @@ export function PortfolioAlbum({
             onChange={(event) => void addFiles(event.target.files)}
           />
         ) : null}
-        {pictures.length === 0 && !editing ? <p className="py-16 text-center text-lg text-muted">No pictures yet.</p> : null}
+        {editing && pictures.some((work) => artworkNeedsDetails(work)) ? (
+          <p className="pb-4 text-center text-lg font-bold">{copy.needsTitle}: {pictures.filter((work) => artworkNeedsDetails(work)).length}</p>
+        ) : null}
+        {pictures.length === 0 && !editing ? <p className="py-16 text-center text-lg text-muted">{copy.noPictures}</p> : null}
         <MasonryPhotoAlbum
           photos={photos}
           spacing={4}
@@ -345,7 +351,7 @@ export function PortfolioAlbum({
                   <div className={`absolute left-2 top-2 flex items-center gap-1 rounded-full bg-ink/90 px-2 py-1 ${edit?.selectedId === photo.id ? "opacity-100" : "opacity-0 transition-opacity group-hover/tools:opacity-100"}`}>
                     <button
                       type="button"
-                      aria-label={`Crop ${photo.title}`}
+                      aria-label={`${copy.cropPicture} ${artworkAlt(photo)}`}
                       onPointerDown={(event) => {
                         event.preventDefault();
                         event.stopPropagation();
@@ -353,21 +359,21 @@ export function PortfolioAlbum({
                       }}
                       className="rounded-full px-2 py-1 text-xs font-bold text-muted"
                     >
-                      Crop
+                      {copy.cropPicture}
                     </button>
                     <button
                       type="button"
-                      aria-label={`Delete ${photo.title}`}
+                      aria-label={`${copy.deletePicture} ${artworkAlt(photo)}`}
                       disabled={pending}
                       onPointerDown={(event) => event.stopPropagation()}
                       onClick={() => void remove(photo.id)}
                       className="rounded-full px-2 py-1 text-xs font-bold text-muted"
                     >
-                      Delete
+                      {copy.deletePicture}
                     </button>
                     <Link
                       href={`/portfolio/work/${photo.id}/edit?from=${encodeURIComponent("/portfolio")}`}
-                      aria-label={`Edit ${photo.title}`}
+                      aria-label={`${copy.editPicture} ${artworkAlt(photo)}`}
                       className="grid h-8 w-8 place-items-center rounded-full text-muted"
                     >
                       <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
@@ -387,14 +393,15 @@ export function PortfolioAlbum({
                     <LiveText as="p" text={photo.title} onCommit={(title) => saveWords(photo.id, { title })} className="block font-display text-xl font-bold" />
                     <LiveText as="p" text={photo.year} onCommit={(year) => saveWords(photo.id, { year })} className="block text-lg font-bold" />
                     <LiveText as="p" text={photo.medium} onCommit={(medium) => saveWords(photo.id, { medium })} className="block text-lg font-bold" />
+                    {artworkNeedsDetails(photo) ? <NeedsDetails work={photo} label={copy.needsTitle} /> : null}
                   </div>
                 </div>
               ) : (
+                artworkFacts(photo).title || artworkFacts(photo).year || artworkFacts(photo).medium ? (
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 bg-ink/88 px-3 text-center text-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
-                  <p className="font-display text-xl font-bold sm:text-2xl">{photo.title}</p>
-                  <p className="text-lg font-bold">{photo.year}</p>
-                  <p className="text-lg font-bold">{photo.medium}</p>
+                  <ArtworkFacts work={photo} titleClass="font-display text-xl font-bold sm:text-2xl" lineClass="text-lg font-bold" />
                 </div>
+                ) : null
               ),
           }}
         />
@@ -404,7 +411,7 @@ export function PortfolioAlbum({
               type="button"
               onClick={() => input.current?.click()}
               disabled={pending}
-              aria-label="Add a picture"
+              aria-label={copy.addPicture}
               className="grid h-14 w-14 place-items-center rounded-full bg-muted text-3xl font-bold leading-none text-ink disabled:opacity-60"
             >
               +

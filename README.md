@@ -48,7 +48,7 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 The first command downloads the code the site depends on. The second command starts the site on your computer. It does not put the site on the internet. Stop it by pressing Ctrl+C in the same window.
 
-Copy `.env.example` to a file named `.env` if that file does not exist yet, then fill in the three Supabase values described below. Restart `npm run dev` after changing `.env`. The site can still be viewed without those values. It will show the starter pages, and publish and the inquiry form will not be able to save.
+Copy `.env.example` to a file named `.env` if that file does not exist yet, then fill in the Supabase and Resend values described below. Restart `npm run dev` after changing `.env`. The site can still be viewed without those values. It will show the starter pages, and publish and the inquiry form will not be able to save.
 
 ## Create the two tables
 
@@ -64,7 +64,7 @@ That creates two tables:
 - **pages** holds the published version of each page.
 - **inquiries** holds the messages from the form.
 
-## The three Supabase settings
+## The settings to copy
 
 In Supabase, open **Project Settings**, then **API Keys**. Copy these into `.env` on your computer, and into the Vercel project settings when the site is deployed. Use these names exactly.
 
@@ -73,8 +73,13 @@ In Supabase, open **Project Settings**, then **API Keys**. Copy these into `.env
 | `NEXT_PUBLIC_SUPABASE_URL` | The address of your Supabase project. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The publishable key. It starts with `sb_publishable_`. It is safe for the website to show this key. It can read published pages. |
 | `SUPABASE_SECRET_KEY` | The secret key. It starts with `sb_secret_`. It stays on the server. Publishing a page and saving an inquiry both need it. |
+| `RESEND_API_KEY` | The Resend API key. It stays on the server. Inquiry emails need it. |
+| `INQUIRY_TO_EMAIL` | The inbox that receives inquiry emails. |
+| `INQUIRY_FROM_EMAIL` | The sender address. Leave it empty to use `onboarding@resend.dev` until a domain is verified. |
 
-Do not put the secret key in a message, a screenshot, or a public page. The file `.env` stays on your computer and is not part of the published code.
+Do not put the secret key or the Resend key in a message, a screenshot, or a public page. The file `.env` stays on your computer and is not part of the published code.
+
+When the site has its own domain, verify that domain in Resend and change only `INQUIRY_FROM_EMAIL`.
 
 A direct database connection string is not used by this site. The site talks to Supabase with the project URL and the two keys.
 
@@ -82,7 +87,7 @@ A direct database connection string is not used by this site. The site talks to 
 
 1. Create a project on [vercel.com](https://vercel.com) and connect this folder.
 2. Leave the root directory as the top of this project. Vercel should detect Next.js on its own.
-3. Add the three settings from the table above under the Vercel project's environment variables.
+3. Add the settings from the table above under the Vercel project's environment variables.
 4. Deploy.
 
 Vercel builds one website from this project. The pages people visit and the save actions are part of that same website. You do not create a separate backend project.

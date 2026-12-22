@@ -121,9 +121,31 @@ export type CatalogWork = SizedArtwork & {
   homeFocal?: boolean;
 };
 
+/** Empty values and the starter words title, medium, and year stay hidden from visitors. */
+export function shownFact(value: string | undefined, placeholder: "title" | "medium" | "year") {
+  const text = value?.trim() ?? "";
+  if (!text || text.toLowerCase() === placeholder) return "";
+  return text;
+}
+
+export function artworkFacts(work: { title?: string; medium?: string; year?: string }) {
+  return {
+    title: shownFact(work.title, "title"),
+    medium: shownFact(work.medium, "medium"),
+    year: shownFact(work.year, "year"),
+  };
+}
+
+/** True when the editor still needs a real title, medium, or year. */
+export function artworkNeedsDetails(work: { title?: string; medium?: string; year?: string }) {
+  const facts = artworkFacts(work);
+  return !facts.title || !facts.medium || !facts.year;
+}
+
 /** Screen-reader name for a picture: title, medium, and year. */
 export function artworkAlt(work: { title?: string; medium?: string; year?: string }) {
-  const parts = [work.title, work.medium, work.year].map((part) => part?.trim()).filter(Boolean);
+  const facts = artworkFacts(work);
+  const parts = [facts.title, facts.medium, facts.year].filter(Boolean);
   return parts.length > 0 ? parts.join(", ") : "Artwork";
 }
 

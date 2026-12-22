@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     files: [],
     mode: await readMailMode(),
   });
-  await updateInquiryMail(inquiry.id, mailed.ok ? "sent" : "failed", mailed.error);
+  await updateInquiryMail(inquiry.id, mailed.ok ? "sent" : "failed", mailed.error, mailed.id);
   if (!mailed.ok) return NextResponse.json({ error: mailed.error || "The email could not be sent." }, { status: 502 });
   return NextResponse.json({ ok: true });
 }

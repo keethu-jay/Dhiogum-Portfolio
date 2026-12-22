@@ -6,6 +6,7 @@ import type { PageLook } from "@/backend/content-types";
 import { readLook } from "@/frontend/components/page-look";
 import { headingFontOf, headingSizeOf } from "@/frontend/blocks/text-block";
 import { editorConfig } from "@/frontend/editor/config";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 import { PageLookField } from "@/frontend/editor/page-look-field";
 
 type Anchor = { top: number; left: number };
@@ -51,6 +52,7 @@ export function EditPopup({
   onRemove: (id: string) => void;
 }) {
   const box = place(anchor);
+  const { copy } = useSiteCopy();
   const block = blockId ? data.content.find((item) => String(item.props.id) === blockId) : null;
   const fields = block
     ? (editorConfig.components[block.type as keyof typeof editorConfig.components]?.fields as
@@ -98,7 +100,7 @@ export function EditPopup({
     >
       <div className="flex items-center justify-between gap-3">
         <p className="font-bold">{label}</p>
-        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={onClose} aria-label="Close">
+        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={onClose} aria-label={copy.closeLabel}>
           ✕
         </button>
       </div>

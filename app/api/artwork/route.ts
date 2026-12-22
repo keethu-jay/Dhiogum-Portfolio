@@ -293,9 +293,9 @@ export async function PATCH(request: Request) {
   const next = works.slice();
   next[index] = {
     ...current,
-    title: typeof body.title === "string" ? body.title.trim().slice(0, 80) || current.title : current.title,
-    year: typeof body.year === "string" ? body.year.trim().slice(0, 40) || current.year : current.year,
-    medium: typeof body.medium === "string" ? body.medium.trim().slice(0, 80) || current.medium : current.medium,
+    title: typeof body.title === "string" ? body.title.trim().slice(0, 80) : current.title,
+    year: typeof body.year === "string" ? body.year.trim().slice(0, 40) : current.year,
+    medium: typeof body.medium === "string" ? body.medium.trim().slice(0, 80) : current.medium,
     crop: readCrop(body.crop) ?? current.crop,
     album: mergeAlbum(current.album, body.album),
   };

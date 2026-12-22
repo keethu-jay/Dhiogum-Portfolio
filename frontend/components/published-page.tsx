@@ -27,7 +27,7 @@ function pageDescription(data: PageData | null) {
   if (typeof body === "string" && body.trim()) {
     return body.replace(/\s+/g, " ").trim().slice(0, 160);
   }
-  return "Paintings, drawings, and prints by Dhiogo Machado.";
+  return "";
 }
 
 export async function publishedMetadata(path: string): Promise<Metadata> {
@@ -35,7 +35,7 @@ export async function publishedMetadata(path: string): Promise<Metadata> {
   const title = data?.root.props?.title;
   const copy = await readSiteCopy();
   const pageTitle = typeof title === "string" && title.length > 0 ? title : copy.name;
-  const description = pageDescription(data);
+  const description = pageDescription(data) || copy.defaultDescription;
 
   return {
     title: pageTitle,
@@ -97,7 +97,7 @@ export async function PublishedPage({ path }: { path: string }) {
       ) : null}
       {path === "/portfolio" ? (
         <>
-          <h1 className="sr-only">{typeof data.root.props?.title === "string" && data.root.props.title ? data.root.props.title : "Portfolio"}</h1>
+          <h1 className="sr-only">{typeof data.root.props?.title === "string" && data.root.props.title ? data.root.props.title : copy.portfolioTitle}</h1>
           <PortfolioAlbum works={catalog} albumWidth={albumWidth} />
         </>
       ) : null}

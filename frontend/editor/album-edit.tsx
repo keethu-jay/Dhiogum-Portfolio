@@ -12,6 +12,7 @@ import {
 import { FramedPicture } from "@/frontend/components/framed-picture";
 import { cssPaint } from "@/frontend/components/palette";
 import { PaletteField } from "@/frontend/components/palette-field";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 import { ReplacePicture } from "@/frontend/editor/replace-picture";
 
 type AlbumEditValue = {
@@ -265,6 +266,7 @@ function FieldSlider({
 /** Width, height, border, and padding for the chosen thesis picture. */
 function ThesisPictureMenu() {
   const edit = useAlbumEdit();
+  const { copy } = useSiteCopy();
   const padDrag = useRef<{ x: number; y: number; padding: number } | null>(null);
   if (!edit?.selectedId) return null;
   const found = edit.works.find((item) => item.id === edit.selectedId);
@@ -297,7 +299,7 @@ function ThesisPictureMenu() {
     <div className="flex flex-col gap-3 border-b border-[#d7d0c8] pb-4">
       <div className="flex items-center justify-between gap-3">
         <p className="font-bold">This picture</p>
-        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={edit.close} aria-label="Close">
+        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={edit.close} aria-label={copy.closeLabel}>
           ✕
         </button>
       </div>
@@ -414,6 +416,7 @@ export function ThesisPageSettings({
 /** Crop, zoom, border, and box size for the portfolio picture that was chosen. */
 export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
   const edit = useAlbumEdit();
+  const { copy } = useSiteCopy();
   const drag = useRef<{ x: number; y: number; cropX: number; cropY: number } | null>(null);
   if (shared) return <ThesisPictureMenu />;
   if (!edit?.selectedId) return null;
@@ -449,7 +452,7 @@ export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
     <div className="flex flex-col gap-3 border-b border-[#d7d0c8] pb-4">
       <div className="flex items-center justify-between gap-3">
         <p className="font-bold">This picture</p>
-        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={edit.close} aria-label="Close">
+        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={edit.close} aria-label={copy.closeLabel}>
           ✕
         </button>
       </div>

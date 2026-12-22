@@ -149,7 +149,7 @@ export function Editor({
     }
 
     if (!response.ok) {
-      setSave({ phase: "error", label: "Not saved yet" });
+      setSave({ phase: "error", label: copy.notSavedYet });
       return;
     }
 
@@ -289,9 +289,9 @@ export function Editor({
   if (!desktop) {
     return (
       <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-6 text-center text-foreground">
-        <p className="font-display text-3xl font-bold">Editing is available on a desktop.</p>
+        <p className="font-display text-3xl font-bold">{copy.desktopOnly}</p>
         <Link href={path} className="border-[3px] border-foreground px-4 py-2 font-display text-lg font-bold">
-          Back
+          {copy.backLabel}
         </Link>
       </main>
     );
@@ -434,7 +434,7 @@ export function Editor({
             style={{ background: "#f3f1ef", color: "#181818" }}
             onClick={() => void persist(draftRef.current)}
           >
-            Retry
+            {copy.retryLabel}
           </button>
         ) : null}
         <span className="group relative shrink-0" data-editor-menu>

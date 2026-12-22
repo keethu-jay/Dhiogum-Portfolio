@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 
 /** Editor control for an update image. A file is stored in Supabase, or a link can be pasted. */
 export function ImageField({
@@ -14,6 +15,7 @@ export function ImageField({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [retry, setRetry] = useState<File | null>(null);
+  const { copy } = useSiteCopy();
 
   async function onFile(file: File | undefined) {
     if (!file) {
@@ -64,7 +66,7 @@ export function ImageField({
       {pending ? <p className="text-xs">Uploading…</p> : null}
       {retry ? (
         <button type="button" className="text-left text-xs underline" onClick={() => void onFile(retry)} disabled={pending}>
-          Retry
+          {copy.retryLabel}
         </button>
       ) : null}
       {error ? <p className="text-xs">{error}</p> : null}

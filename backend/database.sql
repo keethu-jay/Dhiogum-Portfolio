@@ -22,6 +22,7 @@ alter table public.inquiries add column if not exists files jsonb not null defau
 alter table public.inquiries add column if not exists email_status text;
 alter table public.inquiries add column if not exists email_error text;
 alter table public.inquiries add column if not exists email_sent_at timestamptz;
+alter table public.inquiries add column if not exists email_id text;
 
 create table if not exists public.editor_access (
   id int primary key,

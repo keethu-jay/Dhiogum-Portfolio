@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { artworkFacts } from "@/backend/artwork";
 import { findStoredWork } from "@/backend/catalog";
 import { loadPage } from "@/backend/load-page";
 import { readSiteCopy } from "@/backend/site-copy";
@@ -26,9 +27,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const work = await findStoredWork(id);
-
-  const title = work ? `${work.title}, ${work.year}` : "Picture";
-  const description = work ? `${work.title}, ${work.medium}, ${work.year}` : "Picture";
+  const facts = work ? artworkFacts(work) : null;
+  const copy = await readSiteCopy();
+  const title = facts?.title || facts?.year ? [facts.title, facts.year].filter(Boolean).join(", ") : copy.artworkFallback;
+  const description = facts ? [facts.title, facts.medium, facts.year].filter(Boolean).join(", ") || copy.artworkFallback : copy.artworkFallback;
 
   return {
     title,
@@ -56,6 +58,8 @@ export default async function WorkPage({
     notFound();
   }
 
+  const facts = artworkFacts(work);
+
   const portfolio = await loadPage("/portfolio");
   const appearance = pageLookProps(portfolio?.root.props?.look);
   const copy = await readSiteCopy();
@@ -75,11 +79,15 @@ export default async function WorkPage({
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-8 lg:flex-row lg:items-center lg:gap-8 lg:px-10">
         <FramedPicture work={work} maxHeight="calc(100dvh - 12rem)" />
         <div className="flex w-full max-w-xs shrink-0 flex-col gap-3">
-          <h1 className="border-[3px] border-muted bg-muted px-4 py-4 font-display text-2xl font-bold leading-tight text-ink">
-            {work.title}
-          </h1>
-          <p className="border-[3px] border-panel bg-panel px-4 py-4 text-xl font-bold">{work.medium}</p>
-          <p className="border-[3px] border-accent bg-accent px-4 py-4 text-xl font-bold text-accent-foreground">{work.year}</p>
+          {facts.title ? (
+            <h1 className="border-[3px] border-muted bg-muted px-4 py-4 font-display text-2xl font-bold leading-tight text-ink">
+              {facts.title}
+            </h1>
+          ) : (
+            <h1 className="sr-only">{copy.artworkFallback}</h1>
+          )}
+          {facts.medium ? <p className="border-[3px] border-panel bg-panel px-4 py-4 text-xl font-bold">{facts.medium}</p> : null}
+          {facts.year ? <p className="border-[3px] border-accent bg-accent px-4 py-4 text-xl font-bold text-accent-foreground">{facts.year}</p> : null}
         </div>
       </div>
     </main>

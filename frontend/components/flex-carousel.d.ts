@@ -50,6 +50,8 @@ type FlexCarouselProps = {
   onHover?: (hit: FlexCarouselHover | null) => void;
   className?: string;
   style?: CSSProperties;
+  carouselLabel?: string;
+  emptyLabel?: string;
 };
 
 export default function FlexCarousel(props: FlexCarouselProps): JSX.Element;

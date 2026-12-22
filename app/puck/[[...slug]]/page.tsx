@@ -7,6 +7,7 @@ import { loadMenu } from "@/backend/menu";
 import { readSiteCopy } from "@/backend/site-copy";
 import { pathFromSegments } from "@/backend/pages";
 import { ArtworkEditor } from "@/frontend/components/artwork-editor";
+import { SiteCopyProvider } from "@/frontend/components/site-copy";
 import { EditLogin } from "@/frontend/components/edit-login";
 import { Editor } from "@/frontend/editor/editor";
 
@@ -61,7 +62,11 @@ export default async function Page({
     }
 
     const portfolio = await loadPage("/portfolio");
-    return <ArtworkEditor work={work} look={portfolio?.root.props?.look} backHref={editorReturn(from)} />;
+    return (
+      <SiteCopyProvider initial={await readSiteCopy()} editable>
+        <ArtworkEditor work={work} look={portfolio?.root.props?.look} backHref={editorReturn(from)} />
+      </SiteCopyProvider>
+    );
   }
 
   const data = await loadPage(path);

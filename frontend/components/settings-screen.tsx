@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { MailMode, StoredInquiry } from "@/backend/inquiry-log";
+import type { SiteCopy } from "@/backend/site-words";
 import type { ViewerLog } from "@/backend/viewers";
 import { PasswordSettings } from "@/frontend/components/password-settings";
 
@@ -20,16 +21,18 @@ export function SettingsScreen({
   viewers,
   inquiries,
   mailMode,
+  copy,
 }: {
   tab: Tab;
   viewers: ViewerLog;
   inquiries: StoredInquiry[];
   mailMode: MailMode;
+  copy: SiteCopy;
 }) {
   const [tab, setTab] = useState<Tab>(opened);
   const [mode, setMode] = useState(mailMode);
   const [mailError, setMailError] = useState("");
-  const [mailCheck, setMailCheck] = useState("Checking email…");
+  const [mailCheck, setMailCheck] = useState(copy.emailChecking);
   const [storage, setStorage] = useState("");
   const [rows, setRows] = useState(inquiries);
 
@@ -37,7 +40,7 @@ export function SettingsScreen({
     void fetch("/api/email-status")
       .then((response) => response.json())
       .then((body: { ok?: boolean; error?: string }) => {
-        setMailCheck(body.ok ? "Email connected" : `Email not working: ${body.error || "Email is not working."}`);
+        setMailCheck(body.ok ? copy.emailConnected : body.error || copy.emailNotSetup);
       })
       .catch(() => setMailCheck("Email not working: Email could not be checked."));
     void fetch("/api/storage-usage")
@@ -46,7 +49,7 @@ export function SettingsScreen({
         if (typeof body.bytes === "number") setStorage(`${(body.bytes / 1_000_000).toFixed(1)} MB used`);
       })
       .catch(() => undefined);
-  }, []);
+  }, [copy.emailConnected, copy.emailNotSetup]);
   const dayTotal = Object.values(viewers.days).reduce((sum, count) => sum + count, 0);
   const days = Object.entries(viewers.days).sort(([a], [b]) => b.localeCompare(a));
   const pages = Object.entries(viewers.pages).sort(([, a], [, b]) => b - a);
@@ -174,7 +177,7 @@ export function SettingsScreen({
                         });
                       }}
                     >
-                      Send again
+                      {copy.sendAgain}
                     </button>
                   ) : null}
                   {item.message ? <p className="mt-3 whitespace-pre-wrap text-lg">{item.message}</p> : null}

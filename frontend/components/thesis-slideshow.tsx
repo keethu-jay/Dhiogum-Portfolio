@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import {
   artworkAlt,
+  artworkNeedsDetails,
   portfolioOrder,
   readThesisCaptions,
   readThesisRatio,
@@ -13,9 +14,11 @@ import {
   type ThesisCaptions,
   type ThesisThumbRatio,
 } from "@/backend/artwork";
+import { ArtworkFacts, NeedsDetails } from "@/frontend/components/artwork-facts";
 import { LiveText } from "@/frontend/components/inline-text";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { ThesisLightbox } from "@/frontend/components/thesis-lightbox";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 import { useAlbumEdit } from "@/frontend/editor/album-edit";
 
 function thesisList(works: CatalogWork[]) {
@@ -40,12 +43,22 @@ function notifyPicture() {
   window.dispatchEvent(new Event("thesis-picture"));
 }
 
-function Caption({ work }: { work: CatalogWork }) {
+function Caption({ work, editing = false }: { work: CatalogWork; editing?: boolean }) {
+  const { copy } = useSiteCopy();
+  if (editing) {
+    return (
+      <div className="px-1 pt-2 text-center">
+        <p className="font-display text-lg font-bold text-line">{work.title}</p>
+        <p className="text-base text-muted">{work.medium}</p>
+        <p className="text-base text-muted">{work.year}</p>
+        {artworkNeedsDetails(work) ? <NeedsDetails work={work} label={copy.needsTitle} /> : null}
+      </div>
+    );
+  }
+
   return (
     <div className="px-1 pt-2 text-center">
-      <p className="font-display text-lg font-bold text-line">{work.title}</p>
-      <p className="text-base text-muted">{work.medium}</p>
-      <p className="text-base text-muted">{work.year}</p>
+      <ArtworkFacts work={work} titleClass="font-display text-lg font-bold text-line" lineClass="text-base text-muted" />
     </div>
   );
 }
@@ -69,6 +82,7 @@ export function ThesisSlideshow({
   onLabel?: (patch: { kicker?: string; title?: string }) => void;
 }) {
   const edit = useAlbumEdit();
+  const { copy } = useSiteCopy();
   const [list, setList] = useState<CatalogWork[]>(() => thesisList(works ?? []));
   const workKey = (works ?? []).map((item) => `${item.id}\t${item.title}\t${item.src}\t${item.album?.crop?.x}\t${item.album?.crop?.y}`).join("|");
   const [seenWorks, setSeenWorks] = useState(workKey);
@@ -234,7 +248,10 @@ export function ThesisSlideshow({
         )}
         <span className="h-[3px] flex-1 bg-muted" />
       </div>
-      {list.length === 0 && !editing ? <p className="px-4 pt-10 text-center text-lg text-muted">No pictures yet.</p> : null}
+      {editing && list.some((work) => artworkNeedsDetails(work)) ? (
+        <p className="px-4 pt-6 text-center text-lg font-bold">{copy.needsTitle}: {list.filter((work) => artworkNeedsDetails(work)).length}</p>
+      ) : null}
+      {list.length === 0 && !editing ? <p className="px-4 pt-10 text-center text-lg text-muted">{copy.noPictures}</p> : null}
       {list.length === 0 ? (
         editing ? (
           <div className="flex justify-center pt-10">
@@ -245,7 +262,7 @@ export function ThesisSlideshow({
               disabled={pending}
               className="border-[3px] border-muted px-4 py-2 font-display text-lg font-bold"
             >
-              Add picture
+              {copy.addPicture}
             </button>
           </div>
         ) : null
@@ -273,7 +290,7 @@ export function ThesisSlideshow({
                 />
                 {captionMode === "hover" ? (
                   <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-ink/80 px-2 py-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                    <Caption work={work} />
+                    <Caption work={work} editing={editing} />
                   </span>
                 ) : null}
               </span>
@@ -284,7 +301,7 @@ export function ThesisSlideshow({
                 {editing ? (
                   <button
                     type="button"
-                    aria-label={`Edit ${work.title}`}
+                    aria-label={`${copy.editPicture} ${artworkAlt(work)}`}
                     aria-pressed={selected}
                     className={`block w-full cursor-grab text-left active:cursor-grabbing ${selected ? "outline outline-[3px] outline-line" : ""}`}
                     onPointerDown={(event) => startFocus(work, event)}
@@ -297,14 +314,14 @@ export function ThesisSlideshow({
                 ) : (
                   <button
                     type="button"
-                    aria-label={`Open ${work.title}`}
+                    aria-label={`${copy.openPicture} ${artworkAlt(work)}`}
                     className="block w-full text-left"
                     onClick={(event) => openPicture(work.id, event.currentTarget)}
                   >
                     {thumb}
                   </button>
                 )}
-                {captionMode === "under" ? <Caption work={work} /> : null}
+                {captionMode === "under" ? <Caption work={work} editing={editing} /> : null}
               </figure>
             );
           })}
@@ -317,7 +334,7 @@ export function ThesisSlideshow({
             type="button"
             onClick={() => input.current?.click()}
             disabled={pending}
-            aria-label="Add picture"
+            aria-label={copy.addPicture}
             className="grid h-14 w-14 place-items-center rounded-full bg-muted text-3xl font-bold leading-none text-ink disabled:opacity-60"
           >
             +

@@ -3,12 +3,14 @@
 import { useState } from "react";
 import type { CatalogWork } from "@/backend/artwork";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 
 /** Replaces one artwork picture and keeps the file if the upload fails. */
 export function ReplacePicture({ id, onReplaced }: { id: string; onReplaced: (works: CatalogWork[]) => void }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [retry, setRetry] = useState<File | null>(null);
+  const { copy } = useSiteCopy();
 
   async function send(file: File) {
     setPending(true);
@@ -54,7 +56,7 @@ export function ReplacePicture({ id, onReplaced }: { id: string; onReplaced: (wo
       </label>
       {retry ? (
         <button type="button" className="text-sm underline" onClick={() => void send(retry)} disabled={pending}>
-          Retry
+          {copy.retryLabel}
         </button>
       ) : null}
       {error ? <p className="text-sm">{error}</p> : null}

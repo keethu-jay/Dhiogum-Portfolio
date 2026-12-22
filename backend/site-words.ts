@@ -34,6 +34,46 @@ export type SiteCopy = {
   backLabel: string;
   thesisKicker: string;
   thesisTitle: string;
+  closeLabel: string;
+  closeMenu: string;
+  previousPicture: string;
+  nextPicture: string;
+  viewDetails: string;
+  addPicture: string;
+  needsTitle: string;
+  noPictures: string;
+  loadingLabel: string;
+  notFoundTitle: string;
+  notFoundBody: string;
+  notFoundHome: string;
+  errorTitle: string;
+  errorBody: string;
+  errorRetry: string;
+  desktopOnly: string;
+  carouselLabel: string;
+  defaultDescription: string;
+  openPicture: string;
+  cropPicture: string;
+  deletePicture: string;
+  editPicture: string;
+  portfolioTitle: string;
+  artworkFallback: string;
+  emailNotSetup: string;
+  emailConnected: string;
+  emailChecking: string;
+  saveLabel: string;
+  savingLabel: string;
+  savedLabel: string;
+  titleField: string;
+  mediumField: string;
+  yearField: string;
+  picturesFailed: string;
+  addAPicture: string;
+  deleteThisPicture: string;
+  cropThisPicture: string;
+  sendAgain: string;
+  notSavedYet: string;
+  retryLabel: string;
 };
 
 /** Fields that are a single phrase, safe for the shared text editor. */
@@ -74,6 +114,46 @@ export const defaultSiteCopy: SiteCopy = {
   backLabel: "Back",
   thesisKicker: "THESIS",
   thesisTitle: "Personal Spaces",
+  closeLabel: "Close",
+  closeMenu: "Close menu",
+  previousPicture: "Previous picture",
+  nextPicture: "Next picture",
+  viewDetails: "View details",
+  addPicture: "Add picture",
+  needsTitle: "Needs a title",
+  noPictures: "No pictures yet.",
+  loadingLabel: "Loading…",
+  notFoundTitle: "This page is not here.",
+  notFoundBody: "The address may be old, or the picture may have been removed.",
+  notFoundHome: "Back to the home page",
+  errorTitle: "This page could not be shown.",
+  errorBody: "Try again, or go back to the home page.",
+  errorRetry: "Try again",
+  desktopOnly: "Editing is available on a desktop.",
+  carouselLabel: "Image carousel",
+  defaultDescription: "Paintings, drawings, and prints by Dhiogo Machado.",
+  openPicture: "Open",
+  cropPicture: "Crop",
+  deletePicture: "Delete",
+  editPicture: "Edit",
+  portfolioTitle: "Portfolio",
+  artworkFallback: "Artwork",
+  emailNotSetup: "Email is not set up yet.",
+  emailConnected: "Email connected",
+  emailChecking: "Checking email…",
+  saveLabel: "Save",
+  savingLabel: "Saving…",
+  savedLabel: "Saved",
+  titleField: "Title",
+  mediumField: "Medium",
+  yearField: "Year",
+  picturesFailed: "The pictures could not be loaded.",
+  addAPicture: "Add a picture",
+  deleteThisPicture: "Delete this picture",
+  cropThisPicture: "Crop this picture",
+  sendAgain: "Send again",
+  notSavedYet: "Not saved yet",
+  retryLabel: "Retry",
 };
 
 function words(value: unknown, fallback: string, max: number) {
@@ -138,5 +218,45 @@ export function readCopy(value: unknown): SiteCopy {
     backLabel: words(item.backLabel, defaultSiteCopy.backLabel, 40),
     thesisKicker: words(item.thesisKicker, defaultSiteCopy.thesisKicker, 40),
     thesisTitle: words(item.thesisTitle, defaultSiteCopy.thesisTitle, 80),
+    closeLabel: words(item.closeLabel, defaultSiteCopy.closeLabel, 40),
+    closeMenu: words(item.closeMenu, defaultSiteCopy.closeMenu, 40),
+    previousPicture: words(item.previousPicture, defaultSiteCopy.previousPicture, 40),
+    nextPicture: words(item.nextPicture, defaultSiteCopy.nextPicture, 40),
+    viewDetails: words(item.viewDetails, defaultSiteCopy.viewDetails, 40),
+    addPicture: words(item.addPicture, defaultSiteCopy.addPicture, 40),
+    needsTitle: words(item.needsTitle, defaultSiteCopy.needsTitle, 40),
+    noPictures: words(item.noPictures, defaultSiteCopy.noPictures, 80),
+    loadingLabel: words(item.loadingLabel, defaultSiteCopy.loadingLabel, 40),
+    notFoundTitle: words(item.notFoundTitle, defaultSiteCopy.notFoundTitle, 80),
+    notFoundBody: words(item.notFoundBody, defaultSiteCopy.notFoundBody, 160),
+    notFoundHome: words(item.notFoundHome, defaultSiteCopy.notFoundHome, 80),
+    errorTitle: words(item.errorTitle, defaultSiteCopy.errorTitle, 80),
+    errorBody: words(item.errorBody, defaultSiteCopy.errorBody, 160),
+    errorRetry: words(item.errorRetry, defaultSiteCopy.errorRetry, 40),
+    desktopOnly: words(item.desktopOnly, defaultSiteCopy.desktopOnly, 80),
+    carouselLabel: words(item.carouselLabel, defaultSiteCopy.carouselLabel, 40),
+    defaultDescription: words(item.defaultDescription, defaultSiteCopy.defaultDescription, 160),
+    openPicture: words(item.openPicture, defaultSiteCopy.openPicture, 40),
+    cropPicture: words(item.cropPicture, defaultSiteCopy.cropPicture, 40),
+    deletePicture: words(item.deletePicture, defaultSiteCopy.deletePicture, 40),
+    editPicture: words(item.editPicture, defaultSiteCopy.editPicture, 40),
+    portfolioTitle: words(item.portfolioTitle, defaultSiteCopy.portfolioTitle, 40),
+    artworkFallback: words(item.artworkFallback, defaultSiteCopy.artworkFallback, 40),
+    emailNotSetup: words(item.emailNotSetup, defaultSiteCopy.emailNotSetup, 80),
+    emailConnected: words(item.emailConnected, defaultSiteCopy.emailConnected, 40),
+    emailChecking: words(item.emailChecking, defaultSiteCopy.emailChecking, 40),
+    saveLabel: words(item.saveLabel, defaultSiteCopy.saveLabel, 40),
+    savingLabel: words(item.savingLabel, defaultSiteCopy.savingLabel, 40),
+    savedLabel: words(item.savedLabel, defaultSiteCopy.savedLabel, 40),
+    titleField: words(item.titleField, defaultSiteCopy.titleField, 40),
+    mediumField: words(item.mediumField, defaultSiteCopy.mediumField, 40),
+    yearField: words(item.yearField, defaultSiteCopy.yearField, 40),
+    picturesFailed: words(item.picturesFailed, defaultSiteCopy.picturesFailed, 80),
+    addAPicture: words(item.addAPicture, defaultSiteCopy.addAPicture, 40),
+    deleteThisPicture: words(item.deleteThisPicture, defaultSiteCopy.deleteThisPicture, 40),
+    cropThisPicture: words(item.cropThisPicture, defaultSiteCopy.cropThisPicture, 40),
+    sendAgain: words(item.sendAgain, defaultSiteCopy.sendAgain, 40),
+    notSavedYet: words(item.notSavedYet, defaultSiteCopy.notSavedYet, 40),
+    retryLabel: words(item.retryLabel, defaultSiteCopy.retryLabel, 40),
   };
 }

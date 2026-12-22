@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { artworkAlt, homeReel, type CatalogWork } from "@/backend/artwork";
+import { artworkAlt, artworkFacts, artworkNeedsDetails, homeReel, type CatalogWork } from "@/backend/artwork";
+import { NeedsDetails } from "@/frontend/components/artwork-facts";
 import FlexCarousel, { type FlexCarouselHover, type FlexCarouselItem } from "@/frontend/components/flex-carousel";
 import { LiveText } from "@/frontend/components/inline-text";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 import { ReelActions, useReelEdit } from "@/frontend/editor/reel-edit";
 
 /** Faint arrows over the reel until the first drag or scroll. */
@@ -46,6 +48,7 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
   const router = useRouter();
   const reel = useReelEdit();
   const editing = reel !== null;
+  const { copy } = useSiteCopy();
   const [fetched, setFetched] = useState<CatalogWork[]>([]);
   const [loadError, setLoadError] = useState("");
   const [hover, setHover] = useState<FlexCarouselHover | null>(null);
@@ -64,13 +67,13 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
         }
       })
       .catch(() => {
-        if (!cancel) setLoadError("The pictures could not be loaded.");
+        if (!cancel) setLoadError(copy.picturesFailed);
       });
 
     return () => {
       cancel = true;
     };
-  }, [editing, works]);
+  }, [copy.picturesFailed, editing, works]);
 
   useEffect(() => {
     return () => {
@@ -99,14 +102,17 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
     setShown(next);
   }
 
-  const items = shown.map((work) => ({
-    src: work.src,
-    alt: artworkAlt(work),
-    title: work.title,
-    subtitle: work.medium,
-    year: work.year,
-    crop: work.crop,
-  }));
+  const items = shown.map((work) => {
+    const facts = artworkFacts(work);
+    return {
+      src: work.src,
+      alt: artworkAlt(work),
+      title: facts.title,
+      subtitle: facts.medium,
+      year: facts.year,
+      crop: work.crop,
+    };
+  });
 
   function showHover(hit: FlexCarouselHover | null) {
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
@@ -139,15 +145,18 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
           <LiveText text={work.title} onCommit={(title) => reel.saveCaption(work.id, { title })} className="flex-carousel__line" />
           <LiveText text={work.medium} onCommit={(medium) => reel.saveCaption(work.id, { medium })} className="flex-carousel__subtitle" />
           <LiveText text={work.year} onCommit={(year) => reel.saveCaption(work.id, { year })} className="flex-carousel__subtitle" />
+          {artworkNeedsDetails(work) ? <NeedsDetails work={work} label={copy.needsTitle} /> : null}
         </span>
       );
     }
 
+    const facts = artworkFacts(work);
+    if (!facts.title && !facts.medium && !facts.year) return <span className={row} />;
     return (
       <span className={row}>
-        <span className="flex-carousel__line">{work.title}</span>
-        <span className="flex-carousel__subtitle">{work.medium}</span>
-        <span className="flex-carousel__subtitle">{work.year}</span>
+        {facts.title ? <span className="flex-carousel__line">{facts.title}</span> : null}
+        {facts.medium ? <span className="flex-carousel__subtitle">{facts.medium}</span> : null}
+        {facts.year ? <span className="flex-carousel__subtitle">{facts.year}</span> : null}
       </span>
     );
   }
@@ -161,10 +170,10 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
   }
 
   if (source.length === 0 && (!editing || reel?.ready)) {
-    if (!editing) return <p className="sr-only">No pictures yet.</p>;
+    if (!editing) return <p className="sr-only">{copy.noPictures}</p>;
     return (
       <section className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-background">
-        <p className="font-display text-xl font-bold">No pictures yet</p>
+        <p className="font-display text-xl font-bold">{copy.noPictures}</p>
       </section>
     );
   }
@@ -184,6 +193,8 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
           selectOffCenter={editing}
           startIndex={0}
           captions
+          carouselLabel={copy.carouselLabel}
+          emptyLabel={copy.noPictures}
           showCount={editing}
           caption={(item: FlexCarouselItem) => {
             const work = shown.find((entry) => entry.src === item.src);
@@ -225,6 +236,11 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
           </div>
         ) : null}
         {items.length > 0 ? <ScrollHint /> : null}
+        {editing && shown.some((work) => artworkNeedsDetails(work)) ? (
+          <p className="absolute left-3 top-3 z-20 rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-foreground">
+            {copy.needsTitle}: {shown.filter((work) => artworkNeedsDetails(work)).length}
+          </p>
+        ) : null}
       </div>
     </section>
   );

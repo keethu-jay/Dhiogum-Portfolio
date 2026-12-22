@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type TouchEvent as ReactTouchEvent } from "react";
 import { artworkAlt, type CatalogWork } from "@/backend/artwork";
 import { FramedPicture } from "@/frontend/components/framed-picture";
+import { useSiteCopy } from "@/frontend/components/site-copy";
 
 /** Full-screen view of one thesis picture, with keys, swipe, and a thumbnail strip. */
 export function ThesisLightbox({
@@ -19,6 +20,7 @@ export function ThesisLightbox({
   onIndex: (next: number) => void;
 }) {
   const work = works[index];
+  const { copy } = useSiteCopy();
   const root = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const touchX = useRef<number | null>(null);
@@ -84,7 +86,7 @@ export function ThesisLightbox({
       ref={root}
       role="dialog"
       aria-modal="true"
-      aria-label={work.title}
+      aria-label={artworkAlt(work)}
       className="fixed inset-0 z-[80] flex flex-col bg-ink text-foreground"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -98,16 +100,16 @@ export function ThesisLightbox({
           ref={closeBtn}
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={copy.closeLabel}
           className="grid h-11 min-w-11 place-items-center rounded-full border-[3px] border-line px-3 font-display text-lg font-bold"
         >
-          Close
+          {copy.closeLabel}
         </button>
         <Link
           href={`/portfolio/work/${work.id}?from=${encodeURIComponent("/portfolio/thesis")}`}
           className="border-[3px] border-muted px-4 py-2 font-display text-lg font-bold"
         >
-          View details
+          {copy.viewDetails}
         </Link>
       </div>
       <div
@@ -123,7 +125,7 @@ export function ThesisLightbox({
         <button
           type="button"
           onClick={() => onIndex((index - 1 + works.length) % works.length)}
-          aria-label="Previous picture"
+          aria-label={copy.previousPicture}
           className="absolute left-1 z-10 grid h-11 w-11 place-items-center text-foreground"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-10 w-8">
@@ -136,7 +138,7 @@ export function ThesisLightbox({
         <button
           type="button"
           onClick={() => onIndex((index + 1) % works.length)}
-          aria-label="Next picture"
+          aria-label={copy.nextPicture}
           className="absolute right-1 z-10 grid h-11 w-11 place-items-center text-foreground"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-10 w-8">

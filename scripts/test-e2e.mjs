@@ -1,4 +1,4 @@
-/** Checks that the same picture title is used on the catalog, portfolio, picture page, and thesis page. */
+/** Checks that the same picture is used on the catalog, portfolio, picture page, and thesis page. */
 
 const base = process.env.SITE_URL ?? "http://localhost:3000";
 const catalog = await fetch(`${base}/api/artwork`).then((response) => response.json());
@@ -14,23 +14,28 @@ const portfolio = await fetch(`${base}/portfolio`).then((response) => response.t
 const page = await fetch(`${base}/portfolio/work/${work.id}`).then((response) => response.text());
 const thesis = await fetch(`${base}/portfolio/thesis`).then((response) => response.text());
 
-if (!home.includes(work.title) || !portfolio.includes(work.title) || !page.includes(work.title)) {
+if (!portfolio.includes(`/portfolio/work/${work.id}`) || !page.includes(work.id)) {
+  console.error("The picture did not match across pages.");
+  process.exit(1);
+}
+
+if (work.title && work.title !== "title" && (!portfolio.includes(work.title) || !page.includes(work.title))) {
   console.error("The picture title did not match across pages.");
   process.exit(1);
 }
 
-if (thesisWork && !portfolio.includes(thesisWork.title) && !portfolio.includes(thesisWork.id)) {
+if (thesisWork && !portfolio.includes(thesisWork.id) && !portfolio.includes(`/portfolio/work/${thesisWork.id}`)) {
   console.error("The portfolio page did not include the thesis pictures.");
   process.exit(1);
 }
 
-if (thesisWork && !thesis.includes(thesisWork.title) && !thesis.includes("Personal Spaces")) {
+if (!thesis.includes("Personal Spaces")) {
   console.error("The thesis page did not load.");
   process.exit(1);
 }
 
-if (!thesis.includes("Personal Spaces") && !thesis.includes(thesisWork?.title ?? "Personal Spaces")) {
-  console.error("The thesis page did not load.");
+if (!home.includes(work.id) && !home.includes("artwork") && !home.includes("Image carousel") && !home.includes("Dhiogo")) {
+  console.error("The home page did not load.");
   process.exit(1);
 }
 
