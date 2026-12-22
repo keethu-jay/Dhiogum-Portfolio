@@ -73,13 +73,17 @@ export type CatalogWork = SizedArtwork & {
   homeFocal?: boolean;
 };
 
-/** Portfolio pictures in the order chosen in the editor. */
+/** Every artwork in the order chosen in the editor. Thesis pictures use the same order numbers. */
 export function portfolioOrder(works: CatalogWork[]) {
   return works
-    .filter((item) => item.group === "portfolio")
     .map((item, index) => ({ item, index }))
     .sort((a, b) => (a.item.order ?? a.index) - (b.item.order ?? b.index) || a.index - b.index)
     .map((entry) => entry.item);
+}
+
+/** Rewrite order so the list is 0, 1, 2… with no gaps and no repeats. */
+export function normalizeOrders(works: CatalogWork[]) {
+  return portfolioOrder(works).map((item, index) => ({ ...item, order: index }));
 }
 
 function shuffle<T>(items: T[], random: () => number) {
@@ -95,10 +99,7 @@ function shuffle<T>(items: T[], random: () => number) {
 
 /** Home reel: every artwork, thesis included. The focal picture comes first, then the others in a random order. */
 export function homeReel(works: CatalogWork[], random: () => number = Math.random) {
-  const ordered = works
-    .map((item, index) => ({ item, index }))
-    .sort((a, b) => (a.item.order ?? a.index) - (b.item.order ?? b.index) || a.index - b.index)
-    .map((entry) => entry.item);
+  const ordered = portfolioOrder(works);
   const marked = ordered.find((item) => item.homeFocal);
   const focal = marked ?? ordered.find((item) => item.id === "two-figures") ?? ordered[0];
   if (!focal) return ordered;

@@ -1,4 +1,4 @@
-import type { CatalogWork } from "@/backend/artwork";
+import { normalizeOrders, type CatalogWork } from "@/backend/artwork";
 import { readArtworkRows, writeArtworkRows } from "@/backend/db/artworks";
 import { writeBackup } from "@/backend/backup";
 import { picturesFromRead } from "@/backend/pictures-from-read.mjs";
@@ -28,7 +28,9 @@ export async function saveCatalog(works: CatalogWork[]) {
     return "Supabase could not read the picture list.";
   }
 
-  const saved = await writeArtworkRows(works);
-  if (saved) await writeBackup(`catalog-${Date.now()}.json`, JSON.stringify({ works }));
+  // Every save rewrites order to 0..n-1 so a drag, add, or delete cannot leave a gap or a repeat.
+  const ordered = normalizeOrders(works);
+  const saved = await writeArtworkRows(ordered);
+  if (saved) await writeBackup(`catalog-${Date.now()}.json`, JSON.stringify({ works: ordered }));
   return saved;
 }

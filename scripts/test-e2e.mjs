@@ -19,6 +19,11 @@ if (!home.includes(work.title) || !portfolio.includes(work.title) || !page.inclu
   process.exit(1);
 }
 
+if (thesisWork && !portfolio.includes(thesisWork.title) && !portfolio.includes(thesisWork.id)) {
+  console.error("The portfolio page did not include the thesis pictures.");
+  process.exit(1);
+}
+
 if (thesisWork && !thesis.includes(thesisWork.title) && !thesis.includes("Personal Spaces")) {
   console.error("The thesis page did not load.");
   process.exit(1);
