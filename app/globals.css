@@ -53,8 +53,54 @@ a {
 }
 
 .site-menu-panel {
+  /* One gap for the whole list. Size and gap shrink as pages are added. */
+  --menu-size: clamp(20px, calc((100dvh - 11rem) / (var(--menu-count, 5) * 1.7)), 48px);
+  --menu-gap: clamp(20px, calc(var(--menu-size) * 0.6), 28px);
+  --menu-indent: 24px;
   transform: translateY(-120%);
   transition: transform 280ms ease;
+}
+
+.site-menu-list {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--menu-gap);
+  overflow-y: auto;
+}
+
+.site-menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--menu-gap) * 0.35);
+}
+
+.site-menu-item,
+.site-menu-child {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: var(--menu-size);
+}
+
+.site-menu-child {
+  padding-left: var(--menu-indent);
+  font-size: max(20px, calc(var(--menu-size) * 0.72));
+}
+
+.site-menu-item:focus-visible,
+.site-menu-child:focus-visible,
+.site-menu-toggle:focus-visible {
+  outline: 3px solid var(--line);
+  outline-offset: 4px;
+}
+
+@media (min-width: 640px) {
+  .site-menu-list {
+    justify-content: center;
+  }
 }
 
 .site-menu-panel[data-open="true"] {

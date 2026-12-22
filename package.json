@@ -14,7 +14,8 @@
     "test:empty-catalog": "node scripts/test-empty-catalog.mjs",
     "test:hover-menu": "node scripts/test-hover-menu.mjs",
     "test:order": "node --experimental-strip-types scripts/test-order.mjs",
-    "test:thesis-grid": "node scripts/test-thesis-grid.mjs"
+    "test:thesis-grid": "node scripts/test-thesis-grid.mjs",
+    "test:page-menu": "node scripts/test-page-menu.mjs"
   },
   "dependencies": {
     "@puckeditor/core": "^0.24.2",

@@ -55,9 +55,10 @@ export function SiteMenu({
     setOpen(false);
   }
   const pages = menu.filter((page) => page.parent === null && page.visible);
-  const count = pages.length;
-  const titleSize = count >= 8 ? "text-xl sm:text-2xl" : count >= 6 ? "text-2xl sm:text-3xl" : count >= 4 ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl";
-  const childSize = count >= 6 ? "text-base sm:text-xl" : "text-xl sm:text-3xl";
+  const itemCount = pages.reduce(
+    (total, page) => total + 1 + menu.filter((item) => item.parent === page.path && item.visible).length,
+    0,
+  );
 
   function readTone() {
     if (!board || !buttonRef.current) return;
@@ -139,33 +140,35 @@ export function SiteMenu({
         id="site-menu"
         data-open={open ? "true" : "false"}
         inert={!open}
-        style={board ? tone : undefined}
+        style={{ ...(board ? tone : {}), ["--menu-count" as string]: String(Math.max(itemCount, 1)) }}
         className={
           board
-            ? "site-menu-panel fixed inset-y-0 right-0 z-[80] flex h-dvh w-[min(28rem,42vw)] flex-col justify-evenly overflow-y-auto bg-accent px-10 py-16 text-accent-foreground"
-            : "site-menu-panel absolute inset-x-0 top-full z-40 flex min-h-[calc(100svh-5.5rem)] max-h-[calc(100svh-5.5rem)] flex-col justify-evenly overflow-y-auto bg-accent px-6 py-8 text-accent-foreground sm:fixed sm:inset-y-0 sm:right-0 sm:left-auto sm:top-0 sm:h-auto sm:max-h-none sm:min-h-0 sm:w-[min(28rem,42vw)] sm:px-10 sm:py-16"
+            ? "site-menu-panel fixed inset-y-0 right-0 z-[80] flex h-dvh w-[min(28rem,42vw)] flex-col overflow-hidden bg-accent px-10 py-16 text-accent-foreground"
+            : "site-menu-panel absolute inset-x-0 top-full z-40 flex min-h-[calc(100svh-5.5rem)] max-h-[calc(100svh-5.5rem)] flex-col overflow-hidden bg-accent px-6 py-8 text-accent-foreground sm:fixed sm:inset-y-0 sm:right-0 sm:left-auto sm:top-0 sm:h-auto sm:max-h-none sm:min-h-0 sm:w-[min(28rem,42vw)] sm:px-10 sm:py-16"
         }
       >
-        {pages.map((page) => {
-          const current = pageIsCurrent(page.path, path);
-          const children = menu.filter((item) => item.parent === page.path && item.visible);
-          const titleClass = `font-display font-bold leading-none tracking-tight ${titleSize} ${
-            current ? "underline decoration-[3px] underline-offset-8" : ""
-          }`;
+        <div className="site-menu-list">
+          {pages.map((page) => {
+            const current = pageIsCurrent(page.path, path);
+            const children = menu.filter((item) => item.parent === page.path && item.visible);
+            const titleClass = `site-menu-item font-display font-bold leading-none tracking-tight ${
+              current ? "underline decoration-[3px] underline-offset-8" : ""
+            }`;
 
-          return (
-            <div key={page.path} className="flex flex-col gap-2 sm:gap-3">
-              {pageName(page.path, page.label, titleClass, current)}
-              {children.map((child) => {
-                const childCurrent = pageIsCurrent(child.path, path);
-                const childClass = `pl-6 font-display font-bold leading-none tracking-tight sm:pl-10 ${childSize} ${
-                  childCurrent ? "underline decoration-[3px] underline-offset-8" : ""
-                }`;
-                return <div key={child.path}>{pageName(child.path, child.label, childClass, childCurrent)}</div>;
-              })}
-            </div>
-          );
-        })}
+            return (
+              <div key={page.path} className="site-menu-group">
+                {pageName(page.path, page.label, titleClass, current)}
+                {children.map((child) => {
+                  const childCurrent = pageIsCurrent(child.path, path);
+                  const childClass = `site-menu-child font-display font-bold leading-none tracking-tight ${
+                    childCurrent ? "underline decoration-[3px] underline-offset-8" : ""
+                  }`;
+                  return <div key={child.path}>{pageName(child.path, child.label, childClass, childCurrent)}</div>;
+                })}
+              </div>
+            );
+          })}
+        </div>
       </nav>
     </>
   );
@@ -181,7 +184,7 @@ export function SiteMenu({
           readTone();
           setOpen((current) => !current);
         }}
-        className="relative z-50 inline-flex items-center gap-3 bg-background px-2 py-1 font-display text-lg font-bold sm:text-xl"
+        className="site-menu-toggle relative z-50 inline-flex min-h-11 items-center gap-3 bg-background px-2 py-1 font-display text-lg font-bold sm:text-xl"
       >
         <span className="sr-only">{open ? "Close menu" : "Menu"}</span>
         <span aria-hidden="true" className="flex w-8 flex-col gap-1.5">
