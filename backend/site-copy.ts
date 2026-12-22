@@ -51,12 +51,3 @@ export async function saveSiteCopy(patch: Partial<SiteCopy>) {
   if (saved.error) return null;
   return next;
 }
-
-/** One extra phrase that is not part of the contact form copy. */
-export async function readSitePhrase(key: string, fallback: string) {
-  const supabase = getSupabase();
-  if (!supabase) return fallback;
-  const { data, error } = await supabase.from("site_text").select("value").eq("key", key).maybeSingle();
-  if (error || !data?.value) return fallback;
-  return data.value;
-}

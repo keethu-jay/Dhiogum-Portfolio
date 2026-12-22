@@ -1,3 +1,4 @@
+/** Public page renderer: loads the saved page, catalog, menu, and site words. */
 import { Render } from "@puckeditor/core";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -47,18 +48,6 @@ export async function publishedMetadata(path: string): Promise<Metadata> {
   };
 }
 
-/** Thesis pictures are the slideshow, so an older saved grid of those pictures is not drawn again. */
-function pageForRender(path: string, data: PageData): PageData {
-  if (path !== "/portfolio/thesis") {
-    return data;
-  }
-
-  return {
-    ...data,
-    content: data.content.filter((block) => block.type !== "PortfolioList"),
-  };
-}
-
 /** Home and portfolio already have their own layout. Extra blocks show only after someone adds them. */
 function showSavedBlocks(path: string, data: PageData) {
   if (path === "/" || path === "/portfolio") {
@@ -75,7 +64,7 @@ export async function PublishedPage({ path }: { path: string }) {
     notFound();
   }
 
-  const blocks = pageForRender(path, data);
+  const blocks = data;
   const menu = await loadMenu();
   const catalog = path === "/" || path === "/portfolio" || path === "/portfolio/thesis" ? await loadCatalog() : [];
   const appearance = pageLookProps(data.root.props?.look);

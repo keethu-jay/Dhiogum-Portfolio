@@ -1,3 +1,4 @@
+/** Types for the home reel drawn with WebGL. */
 import type { CSSProperties, ReactNode } from "react";
 
 export type FlexCarouselItem = {

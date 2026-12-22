@@ -1,15 +1,13 @@
 "use client";
 
+/** Adds, renames, and removes pages in the site menu. */
 import Link from "next/link";
 import { useState } from "react";
 import type { MenuItem } from "@/backend/menu";
+import { editHref } from "@/frontend/editor/edit-href";
 
 const builtInPaths = new Set(["/", "/about", "/inquiries", "/portfolio", "/portfolio/thesis"]);
 const chip = "rounded-full border border-[#d7d7d7] bg-[#f6f6f6] px-3 py-1 disabled:opacity-40";
-
-function editHref(path: string) {
-  return path === "/" ? "/edit" : `${path}/edit`;
-}
 
 /** Page list inside the Pages popup: order, show or hide, add, and remove. */
 export function MenuEditor({
@@ -90,7 +88,7 @@ export function MenuEditor({
     }
 
     onSave?.("saved", name);
-    window.location.assign(`${body.path}/edit`);
+    window.location.assign(editHref(body.path));
   }
 
   async function remove(path: string) {
@@ -117,7 +115,7 @@ export function MenuEditor({
 
     const here = window.location.pathname.replace(/\/edit$/, "") || "/";
     if (here === path) {
-      window.location.assign("/edit");
+      window.location.assign(editHref("/"));
       return;
     }
 

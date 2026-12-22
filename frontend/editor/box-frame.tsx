@@ -1,5 +1,6 @@
 "use client";
 
+/** Drag and resize handles for a text box on the editor board. */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 export type BoxGeom = { x: number; y: number; width: number; height: number };

@@ -1,5 +1,6 @@
 "use client";
 
+/** Site pictures such as the header vases and the About portrait. */
 import { createContext, useContext, type ReactNode } from "react";
 
 export type SiteImage = {

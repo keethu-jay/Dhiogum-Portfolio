@@ -1,3 +1,4 @@
+/** Reads and saves the artwork catalog. Saving requires the editor password. */
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import type { AlbumSettings, CatalogWork } from "@/backend/artwork";

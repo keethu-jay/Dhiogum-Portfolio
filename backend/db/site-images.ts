@@ -1,3 +1,4 @@
+/** Header and About pictures stored as rows, with a crop for each one. */
 import { getSupabase, isMissingTable } from "@/backend/supabase";
 
 export type SiteImage = {

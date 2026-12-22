@@ -1,5 +1,6 @@
 "use client";
 
+/** A free text box the editor can drag, resize, and fill. */
 import { useState } from "react";
 import type { TextBoxProps } from "@/backend/content-types";
 import { plainToInline } from "@/frontend/blocks/rich-text";

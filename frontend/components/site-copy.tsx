@@ -1,5 +1,6 @@
 "use client";
 
+/** Site words context. The editor can save a word and show it live. */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { defaultSiteCopy, type SiteCopy, type SiteWordField } from "@/backend/site-words";
 import { LiveText } from "@/frontend/components/inline-text";

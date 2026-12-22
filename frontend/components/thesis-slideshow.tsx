@@ -1,5 +1,6 @@
 "use client";
 
+/** Thesis pictures in a landscape grid. A click opens the whole picture. */
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import {

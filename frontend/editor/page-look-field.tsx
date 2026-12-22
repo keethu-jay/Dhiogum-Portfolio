@@ -1,7 +1,9 @@
 "use client";
 
+/** Editor fields for a page's colors and font. */
 import type { PageLook } from "@/backend/content-types";
 import { defaultLook } from "@/frontend/components/page-look";
+import { fontStacks } from "@/frontend/components/font-stacks";
 import { PaletteField } from "@/frontend/components/palette-field";
 
 const colors: { key: Exclude<keyof PageLook, "font">; label: string }[] = [
@@ -40,10 +42,10 @@ export function PageLookField({
           onChange={(event) => onChange({ ...look, font: event.target.value as PageLook["font"] })}
           className="rounded-full border border-[#d7d7d7] bg-white px-3 py-1"
         >
-          <option value="site" style={{ fontFamily: "var(--font-clash-display), sans-serif" }}>
+          <option value="site" style={{ fontFamily: fontStacks["Clash Display"] }}>
             Clash Display, Space Grotesk
           </option>
-          <option value="serif" style={{ fontFamily: "Georgia, 'Palatino Linotype', Palatino, serif" }}>
+          <option value="serif" style={{ fontFamily: fontStacks.Georgia }}>
             Georgia
           </option>
           <option value="sans" style={{ fontFamily: "system-ui, sans-serif" }}>

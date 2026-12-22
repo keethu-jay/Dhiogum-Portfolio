@@ -1,3 +1,4 @@
+/** Checks the mail success rule and the 2 MB picture limit. */
 import assert from "node:assert/strict";
 
 function mailLooksSent(result) {

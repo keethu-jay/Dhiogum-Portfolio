@@ -1,3 +1,4 @@
+/** Next.js settings: pictures from Supabase, security headers, and no generated agent files. */
 import type { NextConfig } from "next";
 import path from "node:path";
 

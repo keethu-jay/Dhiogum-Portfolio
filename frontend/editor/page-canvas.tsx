@@ -1,15 +1,13 @@
 "use client";
 
+/** Draws the editor board: the public page at 75% size, plus editing controls. */
 import type { Data } from "@puckeditor/core";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { artworkNeedsDetails, type CatalogWork } from "@/backend/artwork";
 import type { Components, TextBlockProps } from "@/backend/content-types";
 import type { MenuItem } from "@/backend/menu";
-import { Announcement } from "@/frontend/blocks/announcement";
-import { Hero } from "@/frontend/blocks/hero";
 import { Hyperlink } from "@/frontend/blocks/hyperlink";
-import { PortfolioList } from "@/frontend/blocks/portfolio-list";
 import { TextBlock } from "@/frontend/blocks/text-block";
 import { TextBox } from "@/frontend/blocks/text-box";
 import { InquiryForm } from "@/frontend/components/inquiry-form";
@@ -26,14 +24,6 @@ const zoom = 0.75;
 const boardWidth = 1280;
 
 type Anchor = { top: number; left: number };
-
-function blocksFor(path: string, data: Data) {
-  if (path === "/portfolio/thesis") {
-    return data.content.filter((block) => block.type !== "PortfolioList");
-  }
-
-  return data.content;
-}
 
 function showBlocks(path: string, count: number) {
   if (path === "/" || path === "/portfolio") {
@@ -88,7 +78,7 @@ export function PageCanvas({
   const { copy } = useSiteCopy();
   const slideTitle = typeof rootProps?.title === "string" && rootProps.title.length > 0 ? rootProps.title : copy.thesisTitle;
   const slideKicker = typeof rootProps?.kicker === "string" && rootProps.kicker.length > 0 ? rootProps.kicker : copy.thesisKicker;
-  const blocks = blocksFor(path, data);
+  const blocks = data.content;
 
   useEffect(() => {
     const node = frame.current;
@@ -256,52 +246,6 @@ export function PageCanvas({
                   if (item.type === "Hyperlink") {
                     const props = item.props as Components["Hyperlink"];
                     return <Hyperlink key={id || item.type} label={props.label} href={props.href} note={props.note} editing={patch} />;
-                  }
-
-                  if (item.type === "Hero") {
-                    const props = item.props as Components["Hero"];
-                    return (
-                      <Hero
-                        key={id || item.type}
-                        eyebrow={props.eyebrow}
-                        title={props.title}
-                        summary={props.summary}
-                        buttonLabel={props.buttonLabel}
-                        buttonHref={props.buttonHref}
-                        editing={patch}
-                      />
-                    );
-                  }
-
-                  if (item.type === "Announcement") {
-                    const props = item.props as Components["Announcement"];
-                    return (
-                      <Announcement
-                        key={id || item.type}
-                        title={props.title}
-                        date={props.date}
-                        body={props.body}
-                        image={props.image}
-                        layout={props.layout}
-                        editing={patch}
-                      />
-                    );
-                  }
-
-                  if (item.type === "PortfolioList") {
-                    const props = item.props as Components["PortfolioList"];
-                    return (
-                      <PortfolioList
-                        key={id || item.type}
-                        heading={props.heading}
-                        intro={props.intro}
-                        columns={props.columns}
-                        linkLabel={props.linkLabel}
-                        linkHref={props.linkHref}
-                        works={props.works}
-                        editing={patch}
-                      />
-                    );
                   }
 
                   return (

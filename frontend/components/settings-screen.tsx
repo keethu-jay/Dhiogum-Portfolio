@@ -1,11 +1,13 @@
 "use client";
 
+/** Settings tabs for viewers, inquiries, and the editor password. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { MailMode, StoredInquiry } from "@/backend/inquiry-log";
 import type { SiteCopy } from "@/backend/site-words";
 import type { ViewerLog } from "@/backend/viewers";
 import { PasswordSettings } from "@/frontend/components/password-settings";
+import { editHref } from "@/frontend/editor/edit-href";
 
 const tabs = [
   { id: "visitors", label: "Viewers" },
@@ -73,7 +75,7 @@ export function SettingsScreen({
     <main className="min-h-svh bg-background text-foreground">
       <header className="flex items-center justify-between gap-4 border-b-[3px] border-line px-5 py-4">
         <span className="flex items-center gap-4">
-          <Link href="/edit" className="font-display text-lg font-bold underline">
+          <Link href={editHref("/")} className="font-display text-lg font-bold underline">
             Back to the editor
           </Link>
           <button

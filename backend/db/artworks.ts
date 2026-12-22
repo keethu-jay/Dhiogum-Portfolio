@@ -1,4 +1,4 @@
-import { defaultCatalog, type AlbumSettings, type CatalogWork, type PictureCrop } from "@/backend/artwork";
+import type { AlbumSettings, CatalogWork, PictureCrop } from "@/backend/artwork";
 import { getSupabase, isMissingTable } from "@/backend/supabase";
 
 /** One artwork row, including the crop and album frame the editor saves. */
@@ -97,13 +97,4 @@ export async function writeArtworkRows(works: CatalogWork[]) {
   }
 
   return null;
-}
-
-export async function seedArtworks(works: CatalogWork[]) {
-  const current = await readArtworkRows();
-  if (current === "missing" || current === "error") return current;
-  if (current.length > 0) return current;
-  const stored = await writeArtworkRows(works.length > 0 ? works : defaultCatalog());
-  if (stored) return "error";
-  return readArtworkRows();
 }

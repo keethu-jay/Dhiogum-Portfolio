@@ -1,5 +1,7 @@
+/** Turns a saved page look into CSS colors and a typeface. */
 import type { CSSProperties } from "react";
 import type { PageLook } from "@/backend/content-types";
+import { fontStacks } from "@/frontend/components/font-stacks";
 import { cssPaint, isPaint, remapSavedColor } from "@/frontend/components/palette";
 
 export const defaultLook: PageLook = {
@@ -76,7 +78,7 @@ export function pageLookProps(look: PageLook | undefined): { className: string; 
   }
 
   if (stored.font === "serif") {
-    style.fontFamily = "Georgia, 'Palatino Linotype', Palatino, serif";
+    style.fontFamily = fontStacks.Georgia;
   }
 
   if (stored.font === "sans") {

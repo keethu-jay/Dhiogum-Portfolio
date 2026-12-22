@@ -1,5 +1,6 @@
 "use client";
 
+/** Editor for one picture page: title, medium, year, and the framed picture. */
 import Link from "next/link";
 import { useState } from "react";
 import { artworkAlt, artworkNeedsDetails, type CatalogWork } from "@/backend/artwork";
@@ -9,13 +10,14 @@ import { FramedPicture } from "@/frontend/components/framed-picture";
 import { pageLookProps } from "@/frontend/components/page-look";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { noteSaveFailed } from "@/frontend/editor/save-failed";
+import { editHref } from "@/frontend/editor/edit-href";
 import { useStayInEditor } from "@/frontend/editor/stay-in-editor";
 
 /** The single picture page, with fields for the title, year, and medium. */
 export function ArtworkEditor({
   work,
   look,
-  backHref = "/portfolio/edit",
+  backHref = editHref("/portfolio"),
 }: {
   work: CatalogWork;
   look?: PageLook;

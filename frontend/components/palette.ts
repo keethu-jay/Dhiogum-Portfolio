@@ -23,7 +23,7 @@ export function isPaint(value: string) {
   return isPaletteName(value) || /^#[0-9a-fA-F]{6}$/.test(value);
 }
 
-/** Old saved hex values map onto the new palette names. Other colors stay as they are. */
+/** Old saved hex values map onto the new palette names. Other colors stay as they are. This conversion can be removed after the one-time database migration. */
 export function remapSavedColor(value: string) {
   const key = value.trim().toLowerCase();
   if (key === "#150c0c") return "background";

@@ -1,5 +1,6 @@
 "use client";
 
+/** Editor tools for portfolio order, thesis frames, and picture crops. */
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   portfolioOrder,
@@ -14,6 +15,7 @@ import { cssPaint } from "@/frontend/components/palette";
 import { PaletteField } from "@/frontend/components/palette-field";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { ReplacePicture } from "@/frontend/editor/replace-picture";
+import { clampFocus } from "@/frontend/editor/clamp-focus";
 import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 function saveArtwork(body: unknown) {
@@ -230,11 +232,6 @@ function NumberField({
       />
     </label>
   );
-}
-
-export function clampFocus(value: number, zoom: number) {
-  const edge = 0.5 / Math.max(zoom, 1);
-  return Math.min(1 - edge, Math.max(edge, value));
 }
 
 function FieldSlider({

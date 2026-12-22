@@ -189,7 +189,3 @@ export function defaultCatalog(): CatalogWork[] {
     ...thesisWorks.map((item) => ({ ...item, group: "thesis" as const })),
   ];
 }
-
-export function findWork(id: string) {
-  return defaultCatalog().find((item) => item.id === id) ?? null;
-}

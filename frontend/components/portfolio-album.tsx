@@ -1,5 +1,6 @@
 "use client";
 
+/** Portfolio masonry of every artwork, with editor order, crop, and captions. */
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -12,6 +13,7 @@ import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { cssPaint } from "@/frontend/components/palette";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { useAlbumEdit } from "@/frontend/editor/album-edit";
+import { editHref } from "@/frontend/editor/edit-href";
 import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 type AlbumPhoto = Photo & {
@@ -378,7 +380,7 @@ export function PortfolioAlbum({
                       {copy.deletePicture}
                     </button>
                     <Link
-                      href={`/portfolio/work/${photo.id}/edit?from=${encodeURIComponent("/portfolio")}`}
+                      href={`${editHref(`/portfolio/work/${photo.id}`)}?from=${encodeURIComponent("/portfolio")}`}
                       aria-label={`${copy.editPicture} ${artworkAlt(photo)}`}
                       className="grid h-8 w-8 place-items-center rounded-full text-muted"
                     >

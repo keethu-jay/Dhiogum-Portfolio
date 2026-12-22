@@ -3,6 +3,7 @@ import { pictureProblem } from "@/backend/picture-check";
 import { addInquiry, readMailMode, updateInquiryMail } from "@/backend/inquiry-log";
 import { sendInquiryEmail } from "@/backend/send-inquiry";
 import { readSiteCopy } from "@/backend/site-copy";
+import { emailPattern } from "@/backend/email-pattern";
 import { canPublish } from "@/backend/supabase";
 
 /**
@@ -10,7 +11,6 @@ import { canPublish } from "@/backend/supabase";
  * A failed email never removes the saved message.
  */
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const maxFile = 2_000_000;
 
 export type SaveInquiryResult =

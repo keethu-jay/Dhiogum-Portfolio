@@ -1,5 +1,6 @@
 "use client";
 
+/** Floating card for one section, or for the page colors and font. */
 import type { Data } from "@puckeditor/core";
 import type { ReactNode } from "react";
 import type { PageLook } from "@/backend/content-types";
@@ -7,6 +8,7 @@ import { readLook } from "@/frontend/components/page-look";
 import { headingFontOf, headingSizeOf } from "@/frontend/blocks/text-block";
 import { editorConfig } from "@/frontend/editor/config";
 import { useSiteCopy } from "@/frontend/components/site-copy";
+import { fontStacks } from "@/frontend/components/font-stacks";
 import { PageLookField } from "@/frontend/editor/page-look-field";
 
 type Anchor = { top: number; left: number };
@@ -18,12 +20,6 @@ type FieldConfig = {
   max?: number;
   options?: { label: string; value: string | number }[];
   render?: (props: { value: unknown; onChange: (value: unknown) => void }) => ReactNode;
-};
-
-const fontStacks: Record<string, string> = {
-  "Clash Display": "var(--font-clash-display), sans-serif",
-  "Space Grotesk": "var(--font-space-grotesk), sans-serif",
-  Georgia: "Georgia, 'Palatino Linotype', Palatino, serif",
 };
 
 const inputClass = "w-full rounded-2xl border border-[#d7d7d7] bg-white px-3 py-2 text-sm";

@@ -1,3 +1,4 @@
+/** Site-wide fonts, tab title, and the rule that public pages always read fresh data. */
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { siteUrl } from "@/backend/site-url";

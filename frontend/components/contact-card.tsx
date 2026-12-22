@@ -1,15 +1,11 @@
 "use client";
 
+/** Contact lines on About and Inquiries. The editor can add, edit, and reorder them. */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { ContactBox, ContactLine } from "@/backend/site-words";
 import { LiveText } from "@/frontend/components/inline-text";
 import { SiteWords, useSiteCopy } from "@/frontend/components/site-copy";
-
-function safeHref(value: string) {
-  const href = value.trim();
-  if (/^(https?:\/\/|mailto:|tel:)/i.test(href)) return href;
-  return "";
-}
+import { safeHref } from "@/frontend/blocks/rich-text";
 
 function InstagramIcon() {
   return (

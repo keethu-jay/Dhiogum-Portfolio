@@ -10,6 +10,7 @@ import { ArtworkEditor } from "@/frontend/components/artwork-editor";
 import { SiteCopyProvider } from "@/frontend/components/site-copy";
 import { EditLogin } from "@/frontend/components/edit-login";
 import { Editor } from "@/frontend/editor/editor";
+import { editHref } from "@/frontend/editor/edit-href";
 
 function artworkId(path: string) {
   const match = /^\/portfolio\/work\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path);
@@ -33,10 +34,10 @@ export async function generateMetadata({
 function editorReturn(from: string | string[] | undefined) {
   const value = Array.isArray(from) ? from[0] : from;
   if (value === "/" || value === "/portfolio" || value === "/portfolio/thesis") {
-    return value === "/" ? "/edit" : `${value}/edit`;
+    return editHref(value);
   }
 
-  return "/portfolio/edit";
+  return editHref("/portfolio");
 }
 
 export default async function Page({
@@ -51,7 +52,7 @@ export default async function Page({
   const path = pathFromSegments(slug);
 
   if (!(await editorIsSignedIn())) {
-    return <EditLogin next={path === "/" ? "/edit" : `${path}/edit`} />;
+    return <EditLogin next={editHref(path)} />;
   }
 
   const picture = artworkId(path);

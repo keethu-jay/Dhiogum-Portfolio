@@ -1,13 +1,9 @@
 import type { Config } from "@puckeditor/core";
 import type { Components, RootProps } from "@/backend/content-types";
-import { Announcement } from "@/frontend/blocks/announcement";
-import { Hero } from "@/frontend/blocks/hero";
 import { Hyperlink } from "@/frontend/blocks/hyperlink";
-import { PortfolioList } from "@/frontend/blocks/portfolio-list";
 import { TextBlock } from "@/frontend/blocks/text-block";
 import { TextBox } from "@/frontend/blocks/text-box";
 import { InquiryForm } from "@/frontend/components/inquiry-form";
-import { ImageField } from "@/frontend/editor/image-field";
 import { PageLookField } from "@/frontend/editor/page-look-field";
 
 /**
@@ -20,11 +16,11 @@ export const editorConfig: Config<Components, RootProps> = {
   categories: {
     content: {
       title: "Content",
-      components: ["Hero", "TextBlock", "Hyperlink", "Announcement"],
+      components: ["TextBlock", "Hyperlink"],
     },
     pages: {
       title: "Pages",
-      components: ["PortfolioList", "InquirySection"],
+      components: ["InquirySection"],
     },
   },
   root: {
@@ -43,32 +39,6 @@ export const editorConfig: Config<Components, RootProps> = {
     render: ({ children }) => <>{children}</>,
   },
   components: {
-    Hero: {
-      label: "Hero",
-      fields: {
-        eyebrow: { type: "text" },
-        title: { type: "text" },
-        summary: { type: "textarea" },
-        buttonLabel: { type: "text", label: "Button label" },
-        buttonHref: { type: "text", label: "Button link" },
-      },
-      defaultProps: {
-        eyebrow: "Portfolio",
-        title: "A quiet place for the work.",
-        summary: "Short introduction for the home page.",
-        buttonLabel: "See the portfolio",
-        buttonHref: "/portfolio",
-      },
-      render: ({ eyebrow, title, summary, buttonLabel, buttonHref }) => (
-        <Hero
-          eyebrow={eyebrow}
-          title={title}
-          summary={summary}
-          buttonLabel={buttonLabel}
-          buttonHref={buttonHref}
-        />
-      ),
-    },
     TextBlock: {
       label: "Section",
       fields: {
@@ -153,91 +123,6 @@ export const editorConfig: Config<Components, RootProps> = {
         note: "",
       },
       render: ({ label, href, note }) => <Hyperlink label={label} href={href} note={note} />,
-    },
-    Announcement: {
-      label: "Update",
-      fields: {
-        title: { type: "text" },
-        date: { type: "text", label: "Date" },
-        body: { type: "textarea", label: "Text" },
-        image: {
-          type: "custom",
-          label: "Picture",
-          render: ({ value, onChange }) => (
-            <ImageField value={typeof value === "string" ? value : ""} onChange={onChange} />
-          ),
-        },
-        layout: {
-          type: "select",
-          label: "Kind",
-          options: [
-            { label: "Text", value: "text" },
-            { label: "Photo", value: "photo" },
-            { label: "Banner", value: "banner" },
-          ],
-        },
-      },
-      defaultProps: {
-        title: "Update",
-        date: "",
-        body: "",
-        image: "",
-        layout: "text",
-      },
-      render: ({ title, date, body, image, layout }) => (
-        <Announcement title={title} date={date} body={body} image={image} layout={layout} />
-      ),
-    },
-    PortfolioList: {
-      label: "Artwork",
-      fields: {
-        heading: { type: "text" },
-        intro: { type: "textarea" },
-        linkLabel: { type: "text", label: "Link label" },
-        linkHref: { type: "text", label: "Link address" },
-        columns: {
-          type: "select",
-          label: "Columns",
-          options: [
-            { label: "One", value: "one" },
-            { label: "Two", value: "two" },
-          ],
-        },
-        works: {
-          type: "array",
-          arrayFields: {
-            src: { type: "text", label: "Image address" },
-            title: { type: "text" },
-            year: { type: "text" },
-            medium: { type: "text", label: "Medium" },
-          },
-          defaultItemProps: {
-            src: "/artwork/fruit.jpg",
-            title: "title",
-            year: "year",
-            medium: "medium",
-          },
-          getItemSummary: (item) => item.title || "Work",
-        },
-      },
-      defaultProps: {
-        heading: "Portfolio",
-        intro: "",
-        linkLabel: "",
-        linkHref: "",
-        columns: "two",
-        works: [],
-      },
-      render: ({ heading, intro, linkLabel, linkHref, columns, works }) => (
-        <PortfolioList
-          heading={heading}
-          intro={intro}
-          linkLabel={linkLabel}
-          linkHref={linkHref}
-          columns={columns}
-          works={works}
-        />
-      ),
     },
     InquirySection: {
       label: "Inquiry form",

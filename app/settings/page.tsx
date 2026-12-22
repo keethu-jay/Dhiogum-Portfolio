@@ -1,3 +1,4 @@
+/** Settings page: sign in, then viewers, inquiries, and the editor password. */
 import type { Metadata } from "next";
 import { editorIsSignedIn } from "@/backend/editor-auth";
 import { listInquiries, readMailMode } from "@/backend/inquiry-log";

@@ -20,14 +20,6 @@ export type SizedArtwork = Artwork & {
   height: number;
 };
 
-export type HeroProps = {
-  eyebrow: string;
-  title: string;
-  summary: string;
-  buttonLabel: string;
-  buttonHref: string;
-};
-
 export type TextBlockProps = {
   heading: string;
   body: string;
@@ -45,15 +37,6 @@ export type TextBlockProps = {
   y?: number;
   width?: number;
   height?: number;
-};
-
-export type PortfolioListProps = {
-  heading: string;
-  intro: string;
-  columns: "one" | "two";
-  linkLabel: string;
-  linkHref: string;
-  works: Artwork[];
 };
 
 export type InquiryProps = {
@@ -77,21 +60,10 @@ export type TextBoxProps = {
   background: string;
 };
 
-export type AnnouncementProps = {
-  title: string;
-  date: string;
-  body: string;
-  image: string;
-  layout: "text" | "photo" | "banner";
-};
-
 export type Components = {
-  Hero: HeroProps;
   TextBlock: TextBlockProps;
-  PortfolioList: PortfolioListProps;
   InquirySection: InquiryProps;
   Hyperlink: HyperlinkProps;
-  Announcement: AnnouncementProps;
   TextBox: TextBoxProps;
 };
 

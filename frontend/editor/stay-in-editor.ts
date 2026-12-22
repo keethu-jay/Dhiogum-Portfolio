@@ -1,6 +1,8 @@
 "use client";
 
+/** Keeps editor links inside the editor instead of opening the public page. */
 import { useEffect } from "react";
+import { editHref } from "@/frontend/editor/edit-href";
 
 function isEditorPath(path: string) {
   return path === "/edit" || path.endsWith("/edit") || path === "/settings";
@@ -8,14 +10,14 @@ function isEditorPath(path: string) {
 
 function editorVersion(path: string) {
   if (path === "/" || path === "/about" || path === "/inquiries" || path === "/portfolio" || path === "/portfolio/thesis") {
-    return path === "/" ? "/edit" : `${path}/edit`;
+    return editHref(path);
   }
 
   if (path.startsWith("/portfolio/work/")) {
-    return "/portfolio/edit";
+    return editHref("/portfolio");
   }
 
-  return "/edit";
+  return editHref("/");
 }
 
 /**

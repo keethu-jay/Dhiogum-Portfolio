@@ -1,3 +1,4 @@
+/** Header vases and the About portrait. Saving requires the editor password. */
 import { NextResponse } from "next/server";
 import { editorIsSignedIn } from "@/backend/editor-auth";
 import { pictureProblem } from "@/backend/picture-check";

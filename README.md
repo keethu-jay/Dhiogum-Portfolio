@@ -115,4 +115,4 @@ The project is one website, split so the visible parts and the saving parts are 
 
 A page address such as `/about` is handled by `app`, drawn by `frontend`, and filled with text loaded by `backend`. Publishing from the editor sends the page to `app/api/publish`, which asks `backend` to store it. The inquiry form sends a message to `app/api/inquiries` in the same way.
 
-File names use lowercase words separated by hyphens, which is the usual style for a Next.js project. The blocks and form use capitalized names in the code, such as `Hero` and `InquiryForm`.
+File names use lowercase words separated by hyphens, which is the usual style for a Next.js project. The blocks and form use capitalized names in the code, such as `TextBlock` and `InquiryForm`.

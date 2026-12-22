@@ -1,5 +1,6 @@
 "use client";
 
+/** A page section of paragraphs, with an optional picture or contact card. */
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import type { TextBlockProps } from "@/backend/content-types";
@@ -9,13 +10,8 @@ import { SitePicture } from "@/frontend/components/site-picture";
 import { EditableWords, InlineRoot } from "@/frontend/components/inline-text";
 import { PageSection } from "@/frontend/components/page-section";
 import { cssPaint, isPaint } from "@/frontend/components/palette";
+import { fontStacks } from "@/frontend/components/font-stacks";
 import { BoxFrame, type BoxGeom } from "@/frontend/editor/box-frame";
-
-const headingFonts: Record<string, string> = {
-  "Clash Display": "var(--font-clash-display), sans-serif",
-  "Space Grotesk": "var(--font-space-grotesk), sans-serif",
-  Georgia: "Georgia, 'Palatino Linotype', Palatino, serif",
-};
 
 /** The size already on the page, until someone types a number. */
 export function headingSizeOf(level: string | undefined, headingSize: unknown) {
@@ -27,7 +23,7 @@ export function headingSizeOf(level: string | undefined, headingSize: unknown) {
 }
 
 export function headingFontOf(headingFont: unknown) {
-  return typeof headingFont === "string" && headingFont in headingFonts ? headingFont : "Clash Display";
+  return typeof headingFont === "string" && headingFont in fontStacks ? headingFont : "Clash Display";
 }
 
 const copyClass = "mt-4 max-w-3xl text-lg leading-8 sm:text-xl sm:leading-9 [&_a]:underline";
@@ -67,7 +63,7 @@ export function TextBlock({
   const font = headingFontOf(headingFont);
   const headingStyle: CSSProperties = {
     fontSize: size,
-    fontFamily: headingFonts[font],
+    fontFamily: fontStacks[font],
     color: headingColor && isPaint(headingColor) ? cssPaint(headingColor) : undefined,
   };
   const shown = thesis ? body.replace(/^Thesis Statement:\s*/i, "") : body;

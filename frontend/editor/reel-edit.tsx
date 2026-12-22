@@ -1,10 +1,12 @@
 "use client";
 
+/** Picture add, delete, and crop for the home reel in the editor. */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CatalogWork, PictureCrop } from "@/backend/artwork";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { ReplacePicture } from "@/frontend/editor/replace-picture";
+import { clampFocus } from "@/frontend/editor/clamp-focus";
 import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 type ReelEditValue = {
@@ -308,11 +310,6 @@ export function ReelActions({
       ))}
     </div>
   );
-}
-
-function clampFocus(value: number, zoom: number) {
-  const edge = 0.5 / zoom;
-  return Math.min(1 - edge, Math.max(edge, value));
 }
 
 function pictureName(work: CatalogWork) {

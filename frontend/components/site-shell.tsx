@@ -7,10 +7,7 @@ import { SitePicture } from "@/frontend/components/site-picture";
 import { SiteWords } from "@/frontend/components/site-copy";
 import { SiteMenu } from "@/frontend/components/site-menu";
 import { ViewPing } from "@/frontend/components/view-ping";
-
-function editHref(path: string) {
-  return path === "/" ? "/edit" : `${path}/edit`;
-}
+import { editHref } from "@/frontend/editor/edit-href";
 
 /** Site name and the corner menu, wrapped around every public page. */
 export function SiteShell({

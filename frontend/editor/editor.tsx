@@ -1,5 +1,6 @@
 "use client";
 
+/** The visual editor. The page is drawn at 75% size, with popups for each section. */
 import type { Data } from "@puckeditor/core";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -17,15 +18,12 @@ import { PageLookField } from "@/frontend/editor/page-look-field";
 import { HomeFocal, ReelEditProvider, ReelSideMenu } from "@/frontend/editor/reel-edit";
 import { useStayInEditor } from "@/frontend/editor/stay-in-editor";
 import { SiteCopyProvider } from "@/frontend/components/site-copy";
+import { editHref } from "@/frontend/editor/edit-href";
 
 /** Editing stays on a computer. Phones get a short note instead of the editor. */
 const desktopQuery = "(min-width: 1024px)";
 
 const addable = ["TextBox", "TextBlock", "Hyperlink", "InquirySection"] as const;
-
-function editHref(path: string) {
-  return path === "/" ? "/edit" : `${path}/edit`;
-}
 
 type Anchor = { top: number; left: number };
 type Pop = { blockId: string | null; top: number; left: number };

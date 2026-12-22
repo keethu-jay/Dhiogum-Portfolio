@@ -2,12 +2,11 @@
 
 import { FormEvent, useState, type ReactNode } from "react";
 import { inquiryLimits, type InquiryProps } from "@/backend/content-types";
+import { emailPattern } from "@/backend/email-pattern";
 import { ContactCard } from "@/frontend/components/contact-card";
 import { LiveText } from "@/frontend/components/inline-text";
 import { SiteWords, useSiteCopy } from "@/frontend/components/site-copy";
 import { PageSection } from "@/frontend/components/page-section";
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** A label focuses the input. In the editor that ends typing, so the words sit in a plain box instead. */
 function Field({ editing, children }: { editing: boolean; children: ReactNode }) {

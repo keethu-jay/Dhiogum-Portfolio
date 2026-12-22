@@ -10,13 +10,12 @@ export function escapeHtml(value: string) {
     .replace(/"/g, "&quot;");
 }
 
+/** A link the site will follow. Empty means the address is not allowed. */
 export function safeHref(href: string) {
   const value = href.trim();
   if (
     value.startsWith("/") ||
-    value.startsWith("https://") ||
-    value.startsWith("http://") ||
-    value.startsWith("mailto:")
+    /^(https?:\/\/|mailto:|tel:)/i.test(value)
   ) {
     return value;
   }
