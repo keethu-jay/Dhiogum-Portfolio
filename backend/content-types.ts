@@ -107,8 +107,12 @@ export type PageLook = {
 
 export type RootProps = {
   title: string;
-  /** Short label above the thesis slideshow title. */
+  /** Short label above the thesis page title. */
   kicker?: string;
+  /** Landscape thumbnail ratio for the whole thesis page. */
+  thumbRatio?: "4:3" | "3:2" | "16:9";
+  /** Captions sit under each thumbnail, or appear on hover. */
+  captions?: "under" | "hover";
   look?: PageLook;
 };
 

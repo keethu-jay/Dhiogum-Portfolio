@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { findStoredWork } from "@/backend/catalog";
 import { loadPage } from "@/backend/load-page";
 import { readSiteCopy } from "@/backend/site-copy";
+import { FramedPicture } from "@/frontend/components/framed-picture";
 import { pageLookProps } from "@/frontend/components/page-look";
 import { SiteCopyProvider, SiteWords } from "@/frontend/components/site-copy";
 import { ViewPing } from "@/frontend/components/view-ping";
@@ -63,13 +64,7 @@ export default async function WorkPage({
         </Link>
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-8 lg:flex-row lg:items-center lg:gap-8 lg:px-10">
-        <img
-          src={work.src}
-          alt={`${work.title}, ${work.year}`}
-          width={work.width}
-          height={work.height}
-          className="max-h-[calc(100svh-12rem)] w-auto max-w-full object-contain lg:max-w-[calc(100%-18rem)]"
-        />
+        <FramedPicture work={work} maxHeight="calc(100dvh - 12rem)" />
         <div className="flex w-full max-w-xs shrink-0 flex-col gap-3">
           <p className="border-[3px] border-muted bg-muted px-4 py-4 font-display text-2xl font-bold leading-tight text-ink">
             {work.title}

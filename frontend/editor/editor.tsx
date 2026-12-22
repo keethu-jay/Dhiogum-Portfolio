@@ -8,7 +8,7 @@ import type { PageLook } from "@/backend/content-types";
 import type { SiteCopy } from "@/backend/site-words";
 import type { MenuItem } from "@/backend/menu";
 import { readLook } from "@/frontend/components/page-look";
-import { AlbumArrange, AlbumEditProvider, AlbumSideMenu } from "@/frontend/editor/album-edit";
+import { AlbumArrange, AlbumEditProvider, AlbumSideMenu, ThesisPageSettings } from "@/frontend/editor/album-edit";
 import { EditPopup } from "@/frontend/editor/edit-popup";
 import { editorConfig } from "@/frontend/editor/config";
 import { MenuEditor } from "@/frontend/editor/menu-editor";
@@ -232,7 +232,7 @@ export function Editor({
     }, 400);
   }
 
-  function setSlide(patch: { kicker?: string; title?: string }) {
+  function setSlide(patch: { kicker?: string; title?: string; thumbRatio?: string; captions?: string }) {
     const current = draftRef.current;
     const props = { ...(current.root?.props ?? {}), title: current.root?.props?.title ?? copy.thesisTitle, ...patch };
     schedule({
@@ -308,6 +308,7 @@ export function Editor({
       onRename={rename}
       onRemove={removeSection}
       onSlide={setSlide}
+      works={works}
     />
   );
   const colors = (
@@ -494,12 +495,27 @@ export function Editor({
           </div>
         </ReelEditProvider>
       ) : path === "/portfolio" || path === "/portfolio/thesis" ? (
-        <AlbumEditProvider>
+        <AlbumEditProvider initial={works}>
           <div className="flex min-h-0 flex-1">
             {canvas}
             {side(
               <>
                 {path === "/portfolio" ? <AlbumArrange /> : null}
+                {path === "/portfolio/thesis" ? (
+                  <ThesisPageSettings
+                    ratio={
+                      typeof (draft.root?.props as { thumbRatio?: unknown } | undefined)?.thumbRatio === "string"
+                        ? String((draft.root?.props as { thumbRatio?: string }).thumbRatio)
+                        : "4:3"
+                    }
+                    captions={
+                      typeof (draft.root?.props as { captions?: unknown } | undefined)?.captions === "string"
+                        ? String((draft.root?.props as { captions?: string }).captions)
+                        : "under"
+                    }
+                    onChange={setSlide}
+                  />
+                ) : null}
                 <AlbumSideMenu shared={path === "/portfolio/thesis"} />
               </>,
             )}

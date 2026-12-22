@@ -33,17 +33,31 @@ function readAlbum(value: unknown) {
   }
 
   const album = value as { crop?: unknown; frame?: unknown; border?: unknown };
-  const frame = album.frame as { width?: unknown; height?: unknown } | undefined;
-  const border = album.border as { color?: unknown; width?: unknown } | undefined;
+  const frame = album.frame as { width?: unknown; height?: unknown; locked?: unknown } | undefined;
+  const border = album.border as { color?: unknown; width?: unknown; padding?: unknown } | undefined;
   const width = typeof frame?.width === "number" ? Math.round(frame.width) : undefined;
   const height = typeof frame?.height === "number" ? Math.round(frame.height) : undefined;
   const color = typeof border?.color === "string" && (isPaint(border.color) || border.color.startsWith("var(")) ? border.color : undefined;
   const thickness = typeof border?.width === "number" ? Math.min(40, Math.max(0, Math.round(border.width))) : undefined;
+  const padding = typeof border?.padding === "number" ? Math.min(80, Math.max(0, Math.round(border.padding))) : undefined;
+  const locked = typeof frame?.locked === "boolean" ? frame.locked : undefined;
 
   return {
     crop: readCrop(album.crop),
-    frame: width && height && width >= 40 && height >= 40 && width <= 4000 && height <= 4000 ? { width, height } : undefined,
-    border: color && thickness !== undefined ? { color, width: thickness } : undefined,
+    frame:
+      width && height && width >= 40 && height >= 40 && width <= 4000 && height <= 4000
+        ? locked === undefined
+          ? { width, height }
+          : { width, height, locked }
+        : undefined,
+    border:
+      color || thickness !== undefined || padding !== undefined
+        ? {
+            color: color ?? "panel",
+            width: thickness ?? 0,
+            ...(padding !== undefined ? { padding } : {}),
+          }
+        : undefined,
   };
 }
 
@@ -57,10 +71,19 @@ function mergeAlbum(current: AlbumSettings | undefined, value: unknown): AlbumSe
     return current;
   }
 
+  const border =
+    next.border || current?.border
+      ? {
+          color: next.border?.color ?? current?.border?.color ?? "panel",
+          width: next.border?.width ?? current?.border?.width ?? 0,
+          padding: next.border?.padding ?? current?.border?.padding ?? 0,
+        }
+      : undefined;
+
   return {
     crop: next.crop ?? current?.crop,
     frame: next.frame ?? current?.frame,
-    border: next.border ?? current?.border,
+    border,
   };
 }
 
@@ -86,6 +109,7 @@ export async function POST(request: Request) {
   const width = Number(form?.get("width"));
   const height = Number(form?.get("height"));
   const replaceId = typeof form?.get("replaceId") === "string" ? String(form.get("replaceId")) : "";
+  const group = form?.get("group") === "thesis" ? "thesis" : "portfolio";
 
   if (!(file instanceof File) || !file.type.startsWith("image/")) {
     return NextResponse.json({ error: "Choose a picture file." }, { status: 400 });
@@ -143,7 +167,7 @@ export async function POST(request: Request) {
     title: "title",
     year: "year",
     medium: "medium",
-    group: "portfolio",
+    group,
   };
   const stored = await saveCatalog([...works, next]);
   if (stored) {
@@ -170,6 +194,7 @@ export async function PATCH(request: Request) {
     homeFocalId?: unknown;
     orders?: unknown;
     thesisFrame?: unknown;
+    copyBorder?: unknown;
   } | null;
 
   if (!body) {
@@ -177,6 +202,28 @@ export async function PATCH(request: Request) {
   }
 
   const works = await loadCatalog();
+
+  if (body.copyBorder) {
+    const parsed = readAlbum({ border: body.copyBorder });
+    if (!parsed?.border) {
+      return NextResponse.json({ error: "That picture could not be updated." }, { status: 400 });
+    }
+    const next = works.map((item) => {
+      if (item.group !== "thesis") return item;
+      return {
+        ...item,
+        album: {
+          crop: item.album?.crop ?? { x: 0.5, y: 0.5, zoom: 1 },
+          frame: item.album?.frame ?? { width: item.width, height: item.height },
+          border: parsed.border,
+        },
+      };
+    });
+    const stored = await saveCatalog(next);
+    if (stored) return NextResponse.json({ error: stored }, { status: 500 });
+    refresh();
+    return NextResponse.json({ works: next });
+  }
 
   if (body.thesisFrame) {
     const parsed = readAlbum(body.thesisFrame);

@@ -1,49 +1,98 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { CatalogWork } from "@/backend/artwork";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  portfolioOrder,
+  readThesisCaptions,
+  readThesisRatio,
+  thesisFocus,
+  thesisRatioSize,
+  type CatalogWork,
+  type ThesisCaptions,
+  type ThesisThumbRatio,
+} from "@/backend/artwork";
 import { LiveText } from "@/frontend/components/inline-text";
-import { cssPaint, isPaint } from "@/frontend/components/palette";
-import { clampFocus, useAlbumEdit } from "@/frontend/editor/album-edit";
+import { shrinkPicture } from "@/frontend/components/shrink-picture";
+import { ThesisLightbox } from "@/frontend/components/thesis-lightbox";
+import { useAlbumEdit } from "@/frontend/editor/album-edit";
 
-function frameOf(work: CatalogWork) {
-  return work.album?.frame ?? { width: work.width, height: work.height };
+function thesisList(works: CatalogWork[]) {
+  return portfolioOrder(works.filter((item) => item.group === "thesis"));
 }
 
-function borderOf(work: CatalogWork) {
-  return work.album?.border ?? { color: "var(--panel)", width: 10 };
+function pictureFromUrl() {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get("picture");
 }
 
-/** The six thesis pictures, crossfading on their own page. */
+function subscribePicture(onStoreChange: () => void) {
+  window.addEventListener("popstate", onStoreChange);
+  window.addEventListener("thesis-picture", onStoreChange);
+  return () => {
+    window.removeEventListener("popstate", onStoreChange);
+    window.removeEventListener("thesis-picture", onStoreChange);
+  };
+}
+
+function notifyPicture() {
+  window.dispatchEvent(new Event("thesis-picture"));
+}
+
+function Caption({ work }: { work: CatalogWork }) {
+  return (
+    <div className="px-1 pt-2 text-center">
+      <p className="font-display text-lg font-bold text-line">{work.title}</p>
+      <p className="text-base text-muted">{work.medium}</p>
+      <p className="text-base text-muted">{work.year}</p>
+    </div>
+  );
+}
+
+/** Thesis pictures in a landscape grid. A click opens the whole picture. */
 export function ThesisSlideshow({
   works,
   editing = false,
   kicker = "THESIS",
   title = "Personal Spaces",
+  thumbRatio,
+  captions,
   onLabel,
 }: {
   works?: CatalogWork[];
   editing?: boolean;
   kicker?: string;
   title?: string;
+  thumbRatio?: ThesisThumbRatio | string;
+  captions?: ThesisCaptions | string;
   onLabel?: (patch: { kicker?: string; title?: string }) => void;
 }) {
   const edit = useAlbumEdit();
-  const frameRef = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
-  const [list, setList] = useState<CatalogWork[]>(works ?? []);
-  const workKey = (works ?? []).map((item) => `${item.id}\t${item.title}\t${item.src}`).join("|");
+  const [list, setList] = useState<CatalogWork[]>(() => thesisList(works ?? []));
+  const workKey = (works ?? []).map((item) => `${item.id}\t${item.title}\t${item.src}\t${item.album?.crop?.x}\t${item.album?.crop?.y}`).join("|");
   const [seenWorks, setSeenWorks] = useState(workKey);
   if (works && seenWorks !== workKey) {
     setSeenWorks(workKey);
-    setList(works);
+    setList(thesisList(works));
   }
-  const count = list.length;
-  const current = list[index];
-  const shared = list.find((item) => item.album?.frame) ?? current;
-  const frame = shared ? frameOf(shared) : { width: 16, height: 9 };
-  const border = shared ? borderOf(shared) : { color: "var(--panel)", width: 10 };
+  const ratio = readThesisRatio(thumbRatio);
+  const captionMode = readThesisCaptions(captions);
+  const size = thesisRatioSize(ratio);
+  const urlPicture = useSyncExternalStore(subscribePicture, pictureFromUrl, () => null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const openId = pickedId ?? (urlPicture && list.some((item) => item.id === urlPicture) ? urlPicture : null);
+  const openIndex = openId ? list.findIndex((item) => item.id === openId) : -1;
+
+  useEffect(() => {
+    function onPop() {
+      setPickedId(null);
+    }
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   useEffect(() => {
     if (works) return;
@@ -52,9 +101,7 @@ export function ThesisSlideshow({
     fetch("/api/artwork")
       .then((response) => response.json())
       .then((body: { works?: CatalogWork[] }) => {
-        if (!cancel && Array.isArray(body.works)) {
-          setList(body.works.filter((item) => item.group === "thesis"));
-        }
+        if (!cancel && Array.isArray(body.works)) setList(thesisList(body.works));
       })
       .catch(() => undefined);
 
@@ -70,51 +117,105 @@ export function ThesisSlideshow({
 
   useEffect(() => {
     if (!editing || !edit) return;
-    edit.listen(setList);
+    edit.listen((next) => setList(thesisList(next)));
     return () => edit.listen(null);
   }, [edit, editing]);
 
-  function resizeFrame(edge: "e" | "s" | "se", event: ReactPointerEvent<HTMLDivElement>) {
-    if (!editing || !edit || event.button !== 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const node = frameRef.current;
-    if (!node) return;
-    const box = node.getBoundingClientRect();
-    const origin = { x: event.clientX, y: event.clientY, width: frame.width, height: frame.height, box };
-    const tone = isPaint(border.color) || border.color.startsWith("var(") ? border : { color: "line", width: border.width };
-
-    function move(ev: PointerEvent) {
-      const dx = ev.clientX - origin.x;
-      const dy = ev.clientY - origin.y;
-      let width = origin.width;
-      let height = origin.height;
-      if (edge !== "s") width = Math.round(origin.width * Math.max(40, origin.box.width + dx) / origin.box.width);
-      if (edge !== "e") height = Math.round(origin.height * Math.max(40, origin.box.height + dy) / origin.box.height);
-      width = Math.min(4000, Math.max(40, width));
-      height = Math.min(4000, Math.max(40, height));
-      edit?.saveFrame({ width, height }, { color: tone.color, width: tone.width });
-    }
-
-    function up() {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    }
-
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+  function openPicture(id: string, node: HTMLElement | null) {
+    opener.current = node;
+    setPickedId(id);
+    if (editing) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("picture", id);
+    window.history.pushState({ thesisLightbox: id }, "", url);
+    notifyPicture();
   }
 
-  function step(direction: -1 | 1) {
-    if (count < 1) return;
-    const next = (index + direction + count) % count;
-    setIndex(next);
+  function closePicture() {
+    setPickedId(null);
+    opener.current?.focus();
+    if (editing) return;
+    if (window.history.state && typeof window.history.state === "object" && "thesisLightbox" in window.history.state) {
+      window.history.back();
+      return;
+    }
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("picture")) return;
+    url.searchParams.delete("picture");
+    window.history.replaceState(null, "", url);
+    notifyPicture();
+  }
+
+  function showIndex(next: number) {
     const work = list[next];
-    if (editing && edit?.selectedId && work) edit.select(work.id);
+    if (!work) return;
+    setPickedId(work.id);
+    if (editing) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("picture", work.id);
+    window.history.replaceState(window.history.state, "", url);
+    notifyPicture();
+  }
+
+  async function addFiles(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setPending(true);
+    setError("");
+    for (const file of files) {
+      try {
+        const shrunk = await shrinkPicture(file);
+        const body = new FormData();
+        body.set("file", shrunk.file);
+        body.set("width", String(shrunk.width));
+        body.set("height", String(shrunk.height));
+        body.set("group", "thesis");
+        const response = await fetch("/api/artwork", { method: "POST", body });
+        const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
+        if (!response.ok || !payload?.works) {
+          setError(payload?.error ?? "That picture could not be added.");
+          break;
+        }
+        setList(thesisList(payload.works));
+        edit?.note(payload.works);
+      } catch {
+        setError("That picture could not be added.");
+        break;
+      }
+    }
+    setPending(false);
+    if (input.current) input.current.value = "";
+  }
+
+  const drag = useRef<{ id: string; x: number; y: number; cropX: number; cropY: number; moved: boolean; width: number; height: number } | null>(null);
+
+  function startFocus(work: CatalogWork, event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!editing || !edit || event.button !== 0) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const focus = thesisFocus(work);
+    drag.current = { id: work.id, x: event.clientX, y: event.clientY, cropX: focus.x, cropY: focus.y, moved: false, width: box.width, height: box.height };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveFocus(work: CatalogWork, event: ReactPointerEvent<HTMLButtonElement>) {
+    const start = drag.current;
+    if (!start || start.id !== work.id) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 4) return;
+    start.moved = true;
+    const x = Math.min(1, Math.max(0, start.cropX - (event.clientX - start.x) / start.width));
+    const y = Math.min(1, Math.max(0, start.cropY - (event.clientY - start.y) / start.height));
+    edit?.save(work.id, {
+      crop: { x, y, zoom: work.album?.crop?.zoom ?? 1 },
+    });
+  }
+
+  function endFocus(work: CatalogWork) {
+    const start = drag.current;
+    drag.current = null;
+    if (start && !start.moved) edit?.select(work.id);
   }
 
   return (
-    <section className="bg-background pb-2">
+    <section className="bg-background pb-8">
       <div className="flex w-[min(26rem,62%)] items-center justify-center bg-muted py-3 sm:py-4">
         {editing && onLabel ? (
           <LiveText as="p" text={kicker} onCommit={(value) => onLabel({ kicker: value })} className="font-display text-2xl font-bold tracking-wide text-ink sm:text-3xl" />
@@ -131,116 +232,94 @@ export function ThesisSlideshow({
         )}
         <span className="h-[3px] flex-1 bg-muted" />
       </div>
-      <div className="mx-auto mt-10 flex items-center gap-2 px-2 sm:mt-12 sm:gap-4 sm:px-6">
-        <button type="button" onClick={() => step(-1)} aria-label="Previous picture" className="shrink-0 px-1 text-foreground">
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-12 w-8 sm:h-16 sm:w-10">
-            <path d="M16 4 L7 12 L16 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <div className="flex min-w-0 flex-1 justify-center">
-          <div
-            ref={frameRef}
-            className="relative w-full bg-background"
-            style={{
-              aspectRatio: `${frame.width} / ${frame.height}`,
-              width: `min(100%, ${(32 * frame.width) / frame.height}rem)`,
-              border: `${border.width}px solid ${cssPaint(border.color, border.color)}`,
-              boxSizing: "border-box",
-            }}
-          >
-            {list.map((work, itemIndex) => {
-              const active = itemIndex === index;
-              const crop = work.album?.crop ?? { x: 0.5, y: 0.5, zoom: 1 };
-              const picture = (
+      {list.length === 0 ? (
+        editing ? (
+          <div className="flex justify-center pt-10">
+            <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={(event) => void addFiles(event.target.files)} />
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              disabled={pending}
+              className="border-[3px] border-muted px-4 py-2 font-display text-lg font-bold"
+            >
+              Add picture
+            </button>
+          </div>
+        ) : null
+      ) : (
+        <div data-thesis-grid="" className="mx-auto mt-10 grid w-full max-w-6xl grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          {list.map((work) => {
+            const focus = thesisFocus(work);
+            const selected = editing && edit?.selectedId === work.id;
+            const thumb = (
+              <span
+                className="relative block w-full overflow-hidden border-2 border-panel bg-panel"
+                style={{ aspectRatio: `${size.width} / ${size.height}` }}
+              >
                 <img
                   src={work.src}
-                  alt={`${work.title}, ${work.year}`}
+                  alt={`${work.title}, ${work.medium}, ${work.year}`}
                   width={work.width}
                   height={work.height}
                   draggable={false}
-                  className="pointer-events-none absolute max-w-none"
-                  style={{
-                    width: `${crop.zoom * 100}%`,
-                    height: `${crop.zoom * 100}%`,
-                    left: `calc(50% - ${crop.x * crop.zoom * 100}%)`,
-                    top: `calc(50% - ${crop.y * crop.zoom * 100}%)`,
-                  }}
+                  className="h-full w-full object-cover"
+                  style={{ objectPosition: `${focus.x * 100}% ${focus.y * 100}%` }}
                 />
-              );
-              const className = `absolute inset-0 overflow-hidden ${active ? "opacity-100" : "pointer-events-none opacity-0"} transition-opacity duration-700`;
+                {captionMode === "hover" ? (
+                  <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-ink/80 px-2 py-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <Caption work={work} />
+                  </span>
+                ) : null}
+              </span>
+            );
 
-              if (editing) {
-                return (
+            return (
+              <figure key={work.id} className="group min-w-0">
+                {editing ? (
                   <button
-                    key={work.id}
                     type="button"
-                    aria-hidden={!active}
-                    aria-pressed={edit?.selectedId === work.id}
-                    tabIndex={active ? 0 : -1}
                     aria-label={`Edit ${work.title}`}
-                    className={`${className} cursor-grab active:cursor-grabbing`}
-                    onPointerDown={(event) => {
-                      if (!active || event.button !== 0) return;
-                      const box = event.currentTarget.getBoundingClientRect();
-                      const origin = { x: event.clientX, y: event.clientY, cropX: crop.x, cropY: crop.y, moved: false };
-                      const zoom = crop.zoom;
-
-                      function move(ev: PointerEvent) {
-                        if (Math.hypot(ev.clientX - origin.x, ev.clientY - origin.y) < 4) return;
-                        origin.moved = true;
-                        edit?.save(work.id, {
-                          crop: {
-                            x: clampFocus(origin.cropX - (ev.clientX - origin.x) / box.width / zoom, zoom),
-                            y: clampFocus(origin.cropY - (ev.clientY - origin.y) / box.height / zoom, zoom),
-                            zoom,
-                          },
-                          frame,
-                          border: isPaint(border.color) || border.color.startsWith("var(") ? border : { color: "line", width: border.width },
-                        });
-                      }
-
-                      function up() {
-                        window.removeEventListener("pointermove", move);
-                        window.removeEventListener("pointerup", up);
-                        if (!origin.moved) edit?.select(work.id);
-                      }
-
-                      window.addEventListener("pointermove", move);
-                      window.addEventListener("pointerup", up);
-                    }}
+                    aria-pressed={selected}
+                    className={`block w-full cursor-grab text-left active:cursor-grabbing ${selected ? "outline outline-[3px] outline-line" : ""}`}
+                    onPointerDown={(event) => startFocus(work, event)}
+                    onPointerMove={(event) => moveFocus(work, event)}
+                    onPointerUp={() => endFocus(work)}
+                    onDoubleClick={(event) => openPicture(work.id, event.currentTarget)}
                   >
-                    {picture}
+                    {thumb}
                   </button>
-                );
-              }
-
-              return (
-                <Link
-                  key={work.id}
-                  href={`/portfolio/work/${work.id}?from=${encodeURIComponent("/portfolio/thesis")}`}
-                  aria-hidden={!active}
-                  tabIndex={active ? 0 : -1}
-                  className={className}
-                >
-                  {picture}
-                </Link>
-              );
-            })}
-            {editing ? (
-              <>
-                <div role="button" aria-label="Drag the right edge to resize the frame" className="absolute bottom-3 right-0 top-3 z-20 w-2 cursor-ew-resize" style={{ touchAction: "none" }} onPointerDown={(event) => resizeFrame("e", event)} />
-                <div role="button" aria-label="Drag the bottom edge to resize the frame" className="absolute bottom-0 left-3 right-3 z-20 h-2 cursor-ns-resize" style={{ touchAction: "none" }} onPointerDown={(event) => resizeFrame("s", event)} />
-                <div role="button" aria-label="Drag the corner to resize the frame" className="absolute bottom-0 right-0 z-30 h-5 w-5 border-2 border-foreground bg-line" style={{ cursor: "nwse-resize", touchAction: "none" }} onPointerDown={(event) => resizeFrame("se", event)} />
-              </>
-            ) : null}
-          </div>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Open ${work.title}`}
+                    className="block w-full text-left"
+                    onClick={(event) => openPicture(work.id, event.currentTarget)}
+                  >
+                    {thumb}
+                  </button>
+                )}
+                {captionMode === "under" ? <Caption work={work} /> : null}
+              </figure>
+            );
+          })}
         </div>
-        <button type="button" onClick={() => step(1)} aria-label="Next picture" className="shrink-0 px-1 text-foreground">
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-12 w-8 sm:h-16 sm:w-10">
-            <path d="M8 4 L17 12 L8 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      </div>
+      )}
+      {editing && list.length > 0 ? (
+        <div className="flex justify-center pt-8">
+          <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={(event) => void addFiles(event.target.files)} />
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            disabled={pending}
+            aria-label="Add picture"
+            className="grid h-14 w-14 place-items-center rounded-full bg-muted text-3xl font-bold leading-none text-ink disabled:opacity-60"
+          >
+            +
+          </button>
+        </div>
+      ) : null}
+      {error ? <p className="mt-4 text-center text-lg font-bold">{error}</p> : null}
+      {openIndex >= 0 ? <ThesisLightbox works={list} index={openIndex} onClose={closePicture} onIndex={showIndex} /> : null}
     </section>
   );
 }

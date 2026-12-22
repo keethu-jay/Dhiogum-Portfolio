@@ -3,6 +3,7 @@
 import type { Data } from "@puckeditor/core";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
+import type { CatalogWork } from "@/backend/artwork";
 import type { Components, TextBlockProps } from "@/backend/content-types";
 import type { MenuItem } from "@/backend/menu";
 import { Announcement } from "@/frontend/blocks/announcement";
@@ -66,6 +67,7 @@ export function PageCanvas({
   onRename,
   onRemove,
   onSlide,
+  works = [],
 }: {
   path: string;
   data: Data;
@@ -76,11 +78,12 @@ export function PageCanvas({
   onRename: (path: string, label: string) => void;
   onRemove: (id: string) => void;
   onSlide?: (patch: { kicker?: string; title?: string }) => void;
+  works?: CatalogWork[];
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(900);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const rootProps = data.root?.props as { title?: unknown; kicker?: unknown; look?: unknown } | undefined;
+  const rootProps = data.root?.props as { title?: unknown; kicker?: unknown; look?: unknown; thumbRatio?: unknown; captions?: unknown } | undefined;
   const look = pageLookProps(readLook(rootProps?.look));
   const { copy } = useSiteCopy();
   const slideTitle = typeof rootProps?.title === "string" && rootProps.title.length > 0 ? rootProps.title : copy.thesisTitle;
@@ -161,10 +164,18 @@ export function PageCanvas({
           }}
         >
           <SiteShell path={path} menu={menu} board onRename={onRename}>
-            {path === "/" ? <HomeCarousel /> : null}
-            {path === "/portfolio" ? <PortfolioAlbum editing /> : null}
+            {path === "/" ? <HomeCarousel works={works} /> : null}
+            {path === "/portfolio" ? <PortfolioAlbum works={works} editing /> : null}
             {path === "/portfolio/thesis" ? (
-              <ThesisSlideshow editing kicker={slideKicker} title={slideTitle} onLabel={onSlide} />
+              <ThesisSlideshow
+                editing
+                works={works}
+                kicker={slideKicker}
+                title={slideTitle}
+                thumbRatio={typeof rootProps?.thumbRatio === "string" ? rootProps.thumbRatio : "4:3"}
+                captions={typeof rootProps?.captions === "string" ? rootProps.captions : "under"}
+                onLabel={onSlide}
+              />
             ) : null}
             {showBlocks(path, blocks.length)
               ? blocks.map((item) => {

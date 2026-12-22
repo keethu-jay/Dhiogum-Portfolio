@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { CatalogWork } from "@/backend/artwork";
 import type { PageLook } from "@/backend/content-types";
+import { FramedPicture } from "@/frontend/components/framed-picture";
 import { pageLookProps } from "@/frontend/components/page-look";
 import { useStayInEditor } from "@/frontend/editor/stay-in-editor";
 
@@ -59,13 +60,7 @@ export function ArtworkEditor({
         {status ? <p className="text-lg font-bold">{status}</p> : null}
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-8 lg:flex-row lg:items-center lg:gap-8 lg:px-10">
-        <img
-          src={work.src}
-          alt={title}
-          width={work.width}
-          height={work.height}
-          className="max-h-[calc(100svh-12rem)] w-auto max-w-full border-[3px] border-muted object-contain lg:max-w-[calc(100%-18rem)]"
-        />
+        <FramedPicture work={{ ...work, title }} maxHeight="calc(100dvh - 12rem)" alt={title} />
         <form
           className="flex w-full max-w-xs shrink-0 flex-col gap-3"
           onSubmit={(event) => {
