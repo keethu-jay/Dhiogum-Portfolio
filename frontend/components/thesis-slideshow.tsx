@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import {
+  artworkAlt,
   portfolioOrder,
   readThesisCaptions,
   readThesisRatio,
@@ -232,6 +234,7 @@ export function ThesisSlideshow({
         )}
         <span className="h-[3px] flex-1 bg-muted" />
       </div>
+      {list.length === 0 && !editing ? <p className="px-4 pt-10 text-center text-lg text-muted">No pictures yet.</p> : null}
       {list.length === 0 ? (
         editing ? (
           <div className="flex justify-center pt-10">
@@ -256,11 +259,14 @@ export function ThesisSlideshow({
                 className="relative block w-full overflow-hidden border-2 border-panel bg-panel"
                 style={{ aspectRatio: `${size.width} / ${size.height}` }}
               >
-                <img
+                <Image
                   src={work.src}
-                  alt={`${work.title}, ${work.medium}, ${work.year}`}
+                  alt={artworkAlt(work)}
                   width={work.width}
                   height={work.height}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  loading={list.indexOf(work) === 0 ? "eager" : "lazy"}
+                  fetchPriority={list.indexOf(work) === 0 ? "high" : "auto"}
                   draggable={false}
                   className="h-full w-full object-cover"
                   style={{ objectPosition: `${focus.x * 100}% ${focus.y * 100}%` }}

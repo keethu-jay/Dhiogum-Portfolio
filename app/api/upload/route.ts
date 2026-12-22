@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { editorIsSignedIn } from "@/backend/editor-auth";
+import { pictureProblem } from "@/backend/picture-check";
 import { getSupabase } from "@/backend/supabase";
 
 const bucket = "updates";
@@ -18,12 +19,13 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
 
-  if (!(file instanceof File) || !file.type.startsWith("image/")) {
+  if (!(file instanceof File)) {
     return NextResponse.json({ error: "Choose a picture file." }, { status: 400 });
   }
 
-  if (file.size > 8_000_000) {
-    return NextResponse.json({ error: "Use a picture smaller than 8 MB." }, { status: 400 });
+  const problem = pictureProblem(file, 8_000_000);
+  if (problem) {
+    return NextResponse.json({ error: problem }, { status: 400 });
   }
 
   const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "");

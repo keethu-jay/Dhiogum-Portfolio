@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { editorIsSignedIn } from "@/backend/editor-auth";
+import { pictureProblem } from "@/backend/picture-check";
 import { readSiteImages, saveSiteImage, type SiteImage } from "@/backend/db/site-images";
 import { removeStoredPicture, storePicture } from "@/backend/picture-files";
 
@@ -17,8 +18,13 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const key = typeof form?.get("key") === "string" ? String(form.get("key")) : "";
   const file = form?.get("file");
-  if (!keys.has(key) || !(file instanceof File) || !file.type.startsWith("image/")) {
+  if (!keys.has(key) || !(file instanceof File)) {
     return NextResponse.json({ error: "Choose a picture file." }, { status: 400 });
+  }
+
+  const problem = pictureProblem(file, 8_000_000);
+  if (problem) {
+    return NextResponse.json({ error: problem }, { status: 400 });
   }
 
   const current = (await readSiteImages()).find((image) => image.key === key);

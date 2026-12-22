@@ -29,7 +29,7 @@ export function PasswordField({
         aria-label={visible ? "Hide password" : "Show password"}
         aria-pressed={visible}
         onClick={() => setVisible((current) => !current)}
-        className="px-3 text-foreground"
+        className="grid min-h-11 min-w-11 place-items-center px-3 text-foreground"
       >
         {visible ? (
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">

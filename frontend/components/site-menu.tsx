@@ -86,11 +86,14 @@ export function SiteMenu({
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpen(false);
+        buttonRef.current?.focus();
       }
     }
 
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
+    const first = document.querySelector<HTMLElement>("#site-menu a, #site-menu [role='link']");
+    first?.focus();
 
     return () => {
       document.body.style.overflow = "";

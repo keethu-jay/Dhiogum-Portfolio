@@ -1,5 +1,6 @@
+import Image from "next/image";
 import type { CatalogWork } from "@/backend/artwork";
-import { thesisBorderOf, thesisFrameOf } from "@/backend/artwork";
+import { artworkAlt, thesisBorderOf, thesisFrameOf } from "@/backend/artwork";
 import { cssPaint } from "@/frontend/components/palette";
 
 /** Whole picture at its saved size, with border and padding. Used on the lightbox and the picture page. */
@@ -27,11 +28,14 @@ export function FramedPicture({
         maxHeight,
       }}
     >
-      <img
+      <Image
         src={work.src}
-        alt={alt ?? `${work.title}, ${work.medium}, ${work.year}`}
+        alt={alt ?? artworkAlt(work)}
         width={frame.width}
         height={frame.height}
+        sizes="(max-width: 768px) 100vw, 70vw"
+        loading="eager"
+        fetchPriority="high"
         className="h-auto w-full max-w-full object-contain"
         style={{
           maxWidth: frame.width,

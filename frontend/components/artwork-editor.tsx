@@ -60,7 +60,7 @@ export function ArtworkEditor({
         {status ? <p className="text-lg font-bold">{status}</p> : null}
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-8 lg:flex-row lg:items-center lg:gap-8 lg:px-10">
-        <FramedPicture work={{ ...work, title }} maxHeight="calc(100dvh - 12rem)" alt={title} />
+        <FramedPicture work={{ ...work, title }} maxHeight="calc(100dvh - 12rem)" alt={`${title}, ${work.medium}, ${work.year}`} />
         <form
           className="flex w-full max-w-xs shrink-0 flex-col gap-3"
           onSubmit={(event) => {

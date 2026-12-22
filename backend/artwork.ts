@@ -121,6 +121,12 @@ export type CatalogWork = SizedArtwork & {
   homeFocal?: boolean;
 };
 
+/** Screen-reader name for a picture: title, medium, and year. */
+export function artworkAlt(work: { title?: string; medium?: string; year?: string }) {
+  const parts = [work.title, work.medium, work.year].map((part) => part?.trim()).filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : "Artwork";
+}
+
 /** Every artwork in the order chosen in the editor. Thesis pictures use the same order numbers. */
 export function portfolioOrder(works: CatalogWork[]) {
   return works

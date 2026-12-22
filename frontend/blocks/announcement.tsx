@@ -23,7 +23,7 @@ export function Announcement({
           as="p"
           text={date}
           onCommit={editing ? (value) => editing({ date: value }) : undefined}
-          className="text-sm font-bold uppercase tracking-[0.14em] text-muted"
+          className="text-base font-bold uppercase tracking-[0.14em] text-muted"
         />
       ) : null}
       {title || editing ? (
@@ -49,7 +49,7 @@ export function Announcement({
     return (
       <section className="relative w-full bg-line">
         {src ? (
-          <img src={src} alt="" className="h-48 w-full object-cover sm:h-80" />
+          <img src={src} alt={title || "Announcement"} className="h-48 w-full object-cover sm:h-80" />
         ) : (
           <div className="h-36 w-full sm:h-56" />
         )}
@@ -60,7 +60,7 @@ export function Announcement({
                 as="p"
                 text={date}
                 onCommit={editing ? (value) => editing({ date: value }) : undefined}
-                className="text-sm font-bold uppercase tracking-[0.14em]"
+                className="text-base font-bold uppercase tracking-[0.14em]"
               />
             ) : null}
             {title || editing ? (
@@ -82,7 +82,7 @@ export function Announcement({
       <PageSection className="py-8 sm:py-12">
         <div className="grid items-center gap-5 sm:grid-cols-2 sm:gap-8">
           {src ? (
-            <img src={src} alt="" className="w-full border-[3px] border-line object-cover" />
+            <img src={src} alt={title || "Announcement"} className="w-full border-[3px] border-line object-cover" />
           ) : null}
           {copy}
         </div>

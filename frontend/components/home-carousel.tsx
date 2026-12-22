@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { homeReel, type CatalogWork } from "@/backend/artwork";
+import { artworkAlt, homeReel, type CatalogWork } from "@/backend/artwork";
 import FlexCarousel, { type FlexCarouselHover, type FlexCarouselItem } from "@/frontend/components/flex-carousel";
 import { LiveText } from "@/frontend/components/inline-text";
 import { ReelActions, useReelEdit } from "@/frontend/editor/reel-edit";
@@ -47,6 +47,7 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
   const reel = useReelEdit();
   const editing = reel !== null;
   const [fetched, setFetched] = useState<CatalogWork[]>([]);
+  const [loadError, setLoadError] = useState("");
   const [hover, setHover] = useState<FlexCarouselHover | null>(null);
   const hideTimer = useRef<number | null>(null);
   const overMenu = useRef(false);
@@ -62,7 +63,9 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
           setFetched(body.works);
         }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancel) setLoadError("The pictures could not be loaded.");
+      });
 
     return () => {
       cancel = true;
@@ -98,7 +101,7 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
 
   const items = shown.map((work) => ({
     src: work.src,
-    alt: work.title,
+    alt: artworkAlt(work),
     title: work.title,
     subtitle: work.medium,
     year: work.year,
@@ -149,8 +152,16 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
     );
   }
 
+  if (loadError && source.length === 0) {
+    return (
+      <section className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-background">
+        <p className="font-display text-xl font-bold">{loadError}</p>
+      </section>
+    );
+  }
+
   if (source.length === 0 && (!editing || reel?.ready)) {
-    if (!editing) return null;
+    if (!editing) return <p className="sr-only">No pictures yet.</p>;
     return (
       <section className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-background">
         <p className="font-display text-xl font-bold">No pictures yet</p>

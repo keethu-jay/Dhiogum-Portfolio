@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { AlbumSettings, CatalogWork } from "@/backend/artwork";
 import { loadCatalog, saveCatalog } from "@/backend/catalog";
 import { editorIsSignedIn } from "@/backend/editor-auth";
+import { pictureProblem } from "@/backend/picture-check";
 import { removeStoredPicture, storePicture } from "@/backend/picture-files";
 import { isPaint } from "@/frontend/components/palette";
 
@@ -111,12 +112,13 @@ export async function POST(request: Request) {
   const replaceId = typeof form?.get("replaceId") === "string" ? String(form.get("replaceId")) : "";
   const group = form?.get("group") === "thesis" ? "thesis" : "portfolio";
 
-  if (!(file instanceof File) || !file.type.startsWith("image/")) {
+  if (!(file instanceof File)) {
     return NextResponse.json({ error: "Choose a picture file." }, { status: 400 });
   }
 
-  if (file.size > 8_000_000) {
-    return NextResponse.json({ error: "Use a picture smaller than 8 MB." }, { status: 400 });
+  const problem = pictureProblem(file, 8_000_000);
+  if (problem) {
+    return NextResponse.json({ error: problem }, { status: 400 });
   }
 
   const works = await loadCatalog();

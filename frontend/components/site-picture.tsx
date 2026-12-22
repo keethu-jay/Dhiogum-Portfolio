@@ -1,14 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
-
-type SiteImage = {
-  key: string;
-  imageUrl: string;
-  alt: string;
-  crop: { x: number; y: number; zoom: number } | null;
-};
+import { useSiteImages, type SiteImage } from "@/frontend/components/site-images";
 
 /** A site picture that can be replaced, cropped, or removed in the editor. */
 export function SitePicture({
@@ -22,12 +17,14 @@ export function SitePicture({
   className?: string;
   wrapClass?: string;
 }) {
-  const [image, setImage] = useState<SiteImage | null>(null);
+  const initial = useSiteImages().find((item) => item.key === imageKey) ?? null;
+  const [image, setImage] = useState<SiteImage | null>(initial);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [retry, setRetry] = useState<File | null>(null);
 
   useEffect(() => {
+    if (initial?.imageUrl) return;
     let cancel = false;
     fetch("/api/site-images")
       .then((response) => response.json())
@@ -40,7 +37,7 @@ export function SitePicture({
     return () => {
       cancel = true;
     };
-  }, [imageKey]);
+  }, [imageKey, initial?.imageUrl]);
 
   async function upload(file: File) {
     setPending(true);
@@ -99,12 +96,24 @@ export function SitePicture({
     ? { objectFit: "cover" as const, objectPosition: `${shown.crop.x * 100}% ${shown.crop.y * 100}%`, transform: `scale(${shown.crop.zoom})` }
     : undefined;
 
-  if (!shown && !editing) return null;
+  if (!shown && !editing) {
+    return <div className={`${wrapClass} ${className}`} aria-hidden="true" />;
+  }
 
   return (
     <div className={`flex flex-col gap-2 ${wrapClass}`}>
       {shown ? (
-        <img src={shown.imageUrl} alt={shown.alt} className={className} style={cropStyle} />
+        <Image
+          src={shown.imageUrl}
+          alt={shown.alt || (imageKey === "about-portrait" ? "Dhiogo Machado" : "")}
+          width={imageKey === "about-portrait" ? 900 : 176}
+          height={imageKey === "about-portrait" ? 1200 : 44}
+          sizes={imageKey === "about-portrait" ? "(max-width: 1024px) 100vw, 40vw" : "180px"}
+          loading={imageKey === "about-portrait" || imageKey === "header-vases" ? "eager" : "lazy"}
+          fetchPriority={imageKey === "about-portrait" || imageKey === "header-vases" ? "high" : "auto"}
+          className={className}
+          style={cropStyle}
+        />
       ) : null}
       {editing ? (
         <div className="flex flex-wrap gap-2">

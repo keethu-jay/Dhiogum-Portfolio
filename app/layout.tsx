@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { siteUrl } from "@/backend/site-url";
 import "./globals.css";
 
 const spaceGrotesk = localFont({
   src: "../frontend/components/fonts/web/SpaceGrotesk-Medium.woff2",
   weight: "500",
   style: "normal",
+  display: "swap",
   variable: "--font-space-grotesk",
 });
 
@@ -22,15 +24,23 @@ const clashDisplay = localFont({
       style: "normal",
     },
   ],
+  display: "swap",
   variable: "--font-clash-display",
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "Dhiogo Machado",
     template: "%s · Dhiogo Machado",
   },
   description: "Paintings, drawings, and prints by Dhiogo Machado.",
+  openGraph: {
+    type: "website",
+    siteName: "Dhiogo Machado",
+    description: "Paintings, drawings, and prints by Dhiogo Machado.",
+    images: [{ url: "/about-portrait.jpg" }],
+  },
 };
 
 /** Wraps every screen with the site fonts and the default browser-tab title. */

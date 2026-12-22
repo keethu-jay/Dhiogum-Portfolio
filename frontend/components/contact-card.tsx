@@ -141,7 +141,7 @@ export function ContactCard({ className = "", fit = false }: { className?: strin
           {copy.contactLines.map((line) => {
             const href = safeHref(line.href);
             const instagram = /instagram\.com/i.test(line.href);
-            const textClass = "text-sm font-bold leading-5 sm:text-base";
+            const textClass = "text-base font-bold leading-5";
             const body = save ? (
               <LiveText as="span" text={line.text} onCommit={(text) => changeLine(line.id, { text })} className={textClass} />
             ) : (

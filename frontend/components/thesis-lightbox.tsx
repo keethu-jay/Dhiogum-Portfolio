@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type TouchEvent as ReactTouchEvent } from "react";
-import type { CatalogWork } from "@/backend/artwork";
+import { artworkAlt, type CatalogWork } from "@/backend/artwork";
 import { FramedPicture } from "@/frontend/components/framed-picture";
 
 /** Full-screen view of one thesis picture, with keys, swipe, and a thumbnail strip. */
@@ -148,12 +149,12 @@ export function ThesisLightbox({
           <button
             key={item.id}
             type="button"
-            aria-label={item.title}
+            aria-label={artworkAlt(item)}
             aria-current={itemIndex === index ? "true" : undefined}
             onClick={() => onIndex(itemIndex)}
             className={`h-14 w-20 shrink-0 overflow-hidden border-2 ${itemIndex === index ? "border-line" : "border-panel"}`}
           >
-            <img src={item.src} alt="" className="h-full w-full object-cover" />
+            <Image src={item.src} alt="" width={160} height={112} sizes="80px" className="h-full w-full object-cover" />
           </button>
         ))}
       </div>

@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { artworkAlt } from "@/backend/artwork";
 import type { Artwork, PortfolioListProps } from "@/backend/content-types";
 import { LiveText } from "@/frontend/components/inline-text";
 import { PageSection } from "@/frontend/components/page-section";
@@ -54,9 +56,13 @@ export function PortfolioList({
           {works.map((work, index) => (
             <li key={`${work.src}-${index}`}>
               {work.src ? (
-                <img
+                <Image
                   src={work.src}
-                  alt={work.title}
+                  alt={artworkAlt(work)}
+                  width={1200}
+                  height={900}
+                  sizes="(max-width: 640px) 100vw, 50vw"
+                  loading={index === 0 ? "eager" : "lazy"}
                   className="h-auto w-full"
                 />
               ) : null}

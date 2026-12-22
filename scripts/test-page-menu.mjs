@@ -112,8 +112,16 @@ async function loadHome(width, height, mobile) {
 }
 
 async function openMenu() {
-  await evaluate(`document.querySelector('button[aria-controls="site-menu"]')?.click()`);
-  await waitFor(async () => evaluate(`document.getElementById("site-menu")?.dataset.open === "true"`), "The menu did not open.");
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const open = await evaluate(`document.getElementById("site-menu")?.dataset.open === "true"`);
+    if (open) break;
+    await evaluate(`document.querySelector('button[aria-controls="site-menu"]')?.click()`);
+    await sleep(250);
+  }
+  await waitFor(async () => evaluate(`document.getElementById("site-menu")?.dataset.open === "true"`), "The menu did not open.").catch(async (error) => {
+    const dump = await evaluate(`({ url: location.href, w: innerWidth, h: innerHeight, button: Boolean(document.querySelector('button[aria-controls="site-menu"]')), open: document.getElementById("site-menu")?.dataset.open, text: document.body.innerText.slice(0, 200) })`);
+    throw new Error(`${error.message} ${JSON.stringify(dump)}`);
+  });
   await sleep(320);
 }
 

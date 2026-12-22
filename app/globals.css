@@ -17,6 +17,12 @@
   --ink: #250D00;
   --white: #FFFFFF;
   --black: #000000;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --radius: 1rem;
+  --text: 1rem;
 }
 
 @theme inline {
@@ -50,6 +56,23 @@ body {
 a {
   text-decoration-thickness: 3px;
   text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--line);
+  outline-offset: 3px;
+}
+
+.site-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--muted);
+  padding: 0.5rem 1rem;
+  font-family: var(--font-clash-display), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
 .site-menu-panel {
@@ -138,6 +161,17 @@ a {
 .bg-accent:hover,
 .site-button:hover {
   background: var(--accent-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .reel-scroll-hint-left {

@@ -110,6 +110,9 @@ export function InquiryForm({
         onSubmit={onSubmit}
         className="flex min-w-0 w-full max-w-full flex-col gap-4 border-[3px] border-line bg-card p-6 sm:p-8"
       >
+        {editing ? null : (
+          <input name="company" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+        )}
         <Field editing={Boolean(editing)}>
           <SiteWords field="inquiryName" />
           <input
@@ -163,7 +166,7 @@ export function InquiryForm({
               className="block w-full min-w-0 max-w-full text-base"
             />
           )}
-          <SiteWords field="inquiryPicturesNote" className="text-sm font-medium" />
+          <SiteWords field="inquiryPicturesNote" className="text-base font-medium" />
         </Field>
         {editing ? (
           <div className="mt-2 bg-accent px-6 py-3.5 text-lg font-bold text-accent-foreground">

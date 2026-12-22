@@ -1,4 +1,5 @@
 import { inquiryLimits } from "@/backend/content-types";
+import { pictureProblem } from "@/backend/picture-check";
 import { addInquiry, readMailMode, updateInquiryMail } from "@/backend/inquiry-log";
 import { sendInquiryEmail } from "@/backend/send-inquiry";
 import { readSiteCopy } from "@/backend/site-copy";
@@ -52,12 +53,9 @@ export async function saveInquiry(form: FormData): Promise<SaveInquiryResult> {
   }
 
   for (const file of files) {
-    if (!file.type.startsWith("image/")) {
-      return { ok: false, status: 400, error: "Attach picture files only." };
-    }
-
-    if (file.size > maxFile) {
-      return { ok: false, status: 400, error: copy.inquiryTooBig };
+    const problem = pictureProblem(file, maxFile);
+    if (problem) {
+      return { ok: false, status: 400, error: file.size > maxFile ? copy.inquiryTooBig : "Attach picture files only." };
     }
   }
 

@@ -21,6 +21,6 @@ assert.deepEqual(picturesFromRead(afterDelete), []);
 
 const home = readFileSync(resolve("frontend/components/home-carousel.tsx"), "utf8");
 assert.match(home, /No pictures yet/);
-assert.match(home, /if \(!editing\) return null/);
+assert.match(home, /if \(!editing\) return <p className="sr-only">No pictures yet\.<\/p>/);
 
 console.log("empty catalog stays empty");

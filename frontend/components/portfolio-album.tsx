@@ -1,10 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { MasonryPhotoAlbum, type Photo } from "react-photo-album";
 import "react-photo-album/masonry.css";
-import { portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
+import { artworkAlt, portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
 import { LiveText } from "@/frontend/components/inline-text";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { cssPaint } from "@/frontend/components/palette";
@@ -102,7 +103,7 @@ function toPhotos(works: CatalogWork[], editing: boolean): AlbumPhoto[] {
     key: work.id,
     src: work.src,
     ...framed(work),
-    alt: `${work.title}, ${work.year}`,
+    alt: artworkAlt(work),
     href: editing ? undefined : `/portfolio/work/${work.id}?from=${encodeURIComponent("/portfolio")}`,
     id: work.id,
     position: index + 1,
@@ -120,9 +121,12 @@ function toPhotos(works: CatalogWork[], editing: boolean): AlbumPhoto[] {
 export function PortfolioAlbum({
   works = [],
   editing = false,
+  albumWidth = 840,
 }: {
   works?: CatalogWork[];
   editing?: boolean;
+  /** Server width for the masonry, so the first paint uses the same column count as the screen. */
+  albumWidth?: number;
 }) {
   const edit = useAlbumEdit();
   const [list, setList] = useState(works);
@@ -285,20 +289,26 @@ export function PortfolioAlbum({
             onChange={(event) => void addFiles(event.target.files)}
           />
         ) : null}
+        {pictures.length === 0 && !editing ? <p className="py-16 text-center text-lg text-muted">No pictures yet.</p> : null}
         <MasonryPhotoAlbum
           photos={photos}
           spacing={4}
           padding={0}
           columns={(width) => (width < 480 ? 1 : width < 900 ? 2 : 3)}
-          defaultContainerWidth={840}
+          defaultContainerWidth={albumWidth}
           sizes={{ size: "70vw" }}
           render={{
             link: (props, { photo }) => <Link {...props} {...frameProps(props, photo)} />,
             wrapper: (props, { photo }) => <div {...props} {...frameProps(props, photo)} />,
             image: (props, { photo }) => (
-              <img
-                src={props.src}
-                alt={props.alt}
+              <Image
+                src={String(props.src)}
+                alt={props.alt ?? ""}
+                width={photo.width}
+                height={photo.height}
+                sizes="70vw"
+                loading={photo.position <= 3 ? "eager" : "lazy"}
+                fetchPriority={photo.position <= 2 ? "high" : "auto"}
                 style={{
                   position: "absolute",
                   maxWidth: "none",
