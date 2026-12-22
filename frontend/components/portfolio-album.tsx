@@ -12,6 +12,7 @@ import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { cssPaint } from "@/frontend/components/palette";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { useAlbumEdit } from "@/frontend/editor/album-edit";
+import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 type AlbumPhoto = Photo & {
   id: string;
@@ -197,12 +198,14 @@ export function PortfolioAlbum({
         const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
         if (!response.ok || !payload?.works) {
           setError(payload?.error ?? "That picture could not be added.");
+          noteSaveFailed();
           break;
         }
         next = payload.works;
         setList(next);
       } catch {
         setError("That picture could not be added.");
+        noteSaveFailed();
         break;
       }
     }
@@ -230,6 +233,7 @@ export function PortfolioAlbum({
 
     if (!response.ok || !payload?.works) {
       setError(payload?.error ?? "That picture could not be removed.");
+      noteSaveFailed();
       return;
     }
 
@@ -248,7 +252,9 @@ export function PortfolioAlbum({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, title: work.title, year: work.year, medium: work.medium }),
-      });
+      }).then((response) => {
+        if (!response.ok) noteSaveFailed();
+      }).catch(() => noteSaveFailed());
     }, 400);
   }
 

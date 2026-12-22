@@ -102,6 +102,12 @@ export function Editor({
   }, [draft, path, pages]);
 
   useEffect(() => {
+    const fail = () => setSave({ phase: "error", label: copy.notSavedYet });
+    window.addEventListener("editor-save-failed", fail);
+    return () => window.removeEventListener("editor-save-failed", fail);
+  }, [copy.notSavedYet]);
+
+  useEffect(() => {
     const media = window.matchMedia(desktopQuery);
     const update = () => setDesktop(media.matches);
     update();
@@ -228,7 +234,9 @@ export function Editor({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items: pagesRef.current }),
-      });
+      }).then((response) => {
+        if (!response.ok) setSave({ phase: "error", label: copy.notSavedYet });
+      }).catch(() => setSave({ phase: "error", label: copy.notSavedYet }));
     }, 400);
   }
 

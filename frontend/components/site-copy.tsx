@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { defaultSiteCopy, type SiteCopy, type SiteWordField } from "@/backend/site-words";
 import { LiveText } from "@/frontend/components/inline-text";
+import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 const SiteCopyContext = createContext<{
   copy: SiteCopy;
@@ -37,7 +38,9 @@ export function SiteCopyProvider({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(latest.current),
-      });
+      }).then((response) => {
+        if (!response.ok) noteSaveFailed();
+      }).catch(() => noteSaveFailed());
     }, 400);
   }
 

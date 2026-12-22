@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { useSiteImages, type SiteImage } from "@/frontend/components/site-images";
+import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 /** A site picture that can be replaced, cropped, or removed in the editor. */
 export function SitePicture({
@@ -52,6 +53,7 @@ export function SitePicture({
       if (!response.ok || !payload?.image) {
         setRetry(file);
         setError(payload?.error ?? "The picture could not be stored. It is still here so you can try again.");
+        noteSaveFailed();
       } else {
         setImage(payload.image);
         setRetry(null);
@@ -59,6 +61,7 @@ export function SitePicture({
     } catch {
       setRetry(file);
       setError("The picture could not be stored. It is still here so you can try again.");
+      noteSaveFailed();
     }
     setPending(false);
   }
@@ -74,6 +77,7 @@ export function SitePicture({
     setPending(false);
     if (!response.ok || !payload?.image) {
       setError(payload?.error ?? "That picture could not be removed.");
+      noteSaveFailed();
       return;
     }
     setImage(payload.image);
@@ -87,8 +91,13 @@ export function SitePicture({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key: imageKey, crop: { x: 0.5, y: 0.5, zoom: Math.min(3, Math.max(1, zoom)) } }),
     });
-    const payload = (await response.json().catch(() => null)) as { image?: SiteImage } | null;
-    if (payload?.image) setImage(payload.image);
+    const payload = (await response.json().catch(() => null)) as { image?: SiteImage; error?: string } | null;
+    if (!response.ok || !payload?.image) {
+      setError(payload?.error ?? "That crop could not be saved.");
+      noteSaveFailed();
+      return;
+    }
+    setImage(payload.image);
   }
 
   const shown = image?.imageUrl ? image : null;

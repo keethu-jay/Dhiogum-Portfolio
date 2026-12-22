@@ -8,6 +8,7 @@ import type { PageLook } from "@/backend/content-types";
 import { FramedPicture } from "@/frontend/components/framed-picture";
 import { pageLookProps } from "@/frontend/components/page-look";
 import { useSiteCopy } from "@/frontend/components/site-copy";
+import { noteSaveFailed } from "@/frontend/editor/save-failed";
 import { useStayInEditor } from "@/frontend/editor/stay-in-editor";
 
 /** The single picture page, with fields for the title, year, and medium. */
@@ -40,6 +41,7 @@ export function ArtworkEditor({
     });
     const body = (await response.json().catch(() => null)) as { error?: string } | null;
     setPending(false);
+    if (!response.ok) noteSaveFailed();
     setStatus(response.ok ? copy.savedLabel : (body?.error ?? copy.notSavedYet));
   }
 

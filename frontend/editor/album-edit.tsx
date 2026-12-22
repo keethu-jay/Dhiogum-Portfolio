@@ -14,6 +14,17 @@ import { cssPaint } from "@/frontend/components/palette";
 import { PaletteField } from "@/frontend/components/palette-field";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { ReplacePicture } from "@/frontend/editor/replace-picture";
+import { noteSaveFailed } from "@/frontend/editor/save-failed";
+
+function saveArtwork(body: unknown) {
+  void fetch("/api/artwork", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).then((response) => {
+    if (!response.ok) noteSaveFailed();
+  }).catch(() => noteSaveFailed());
+}
 
 type AlbumEditValue = {
   works: CatalogWork[];
@@ -64,11 +75,7 @@ export function AlbumEditProvider({ children, initial = [] }: { children: ReactN
     });
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      void fetch("/api/artwork", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, album }),
-      });
+      saveArtwork({ id, album });
     }, 400);
   }, []);
 
@@ -92,11 +99,7 @@ export function AlbumEditProvider({ children, initial = [] }: { children: ReactN
     });
     if (frameTimer.current) window.clearTimeout(frameTimer.current);
     frameTimer.current = window.setTimeout(() => {
-      void fetch("/api/artwork", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ thesisFrame: { frame, border } }),
-      });
+      saveArtwork({ thesisFrame: { frame, border } });
     }, 400);
   }, []);
 
@@ -120,11 +123,7 @@ export function AlbumEditProvider({ children, initial = [] }: { children: ReactN
     });
     if (copyTimer.current) window.clearTimeout(copyTimer.current);
     copyTimer.current = window.setTimeout(() => {
-      void fetch("/api/artwork", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ copyBorder: border }),
-      });
+      saveArtwork({ copyBorder: border });
     }, 400);
   }, []);
 
@@ -143,11 +142,7 @@ export function AlbumEditProvider({ children, initial = [] }: { children: ReactN
     });
     if (orderTimer.current) window.clearTimeout(orderTimer.current);
     orderTimer.current = window.setTimeout(() => {
-      void fetch("/api/artwork", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orders }),
-      });
+      saveArtwork({ orders });
     }, 400);
   }, []);
 
@@ -356,13 +351,16 @@ function ThesisPictureMenu() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ id: picture.id }),
           })
-            .then((response) => response.json())
-            .then((body: { works?: CatalogWork[] }) => {
-              if (body.works) {
-                edit.note(body.works);
-                edit.close();
+            .then(async (response) => {
+              const body = (await response.json().catch(() => null)) as { works?: CatalogWork[] } | null;
+              if (!response.ok || !body?.works) {
+                noteSaveFailed();
+                return;
               }
-            });
+              edit.note(body.works);
+              edit.close();
+            })
+            .catch(() => noteSaveFailed());
         }}
       >
         Delete
@@ -518,13 +516,16 @@ export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ id: picture.id }),
           })
-            .then((response) => response.json())
-            .then((body: { works?: CatalogWork[] }) => {
-              if (body.works) {
-                edit.note(body.works);
-                edit.close();
+            .then(async (response) => {
+              const body = (await response.json().catch(() => null)) as { works?: CatalogWork[] } | null;
+              if (!response.ok || !body?.works) {
+                noteSaveFailed();
+                return;
               }
-            });
+              edit.note(body.works);
+              edit.close();
+            })
+            .catch(() => noteSaveFailed());
         }}
       >
         Delete

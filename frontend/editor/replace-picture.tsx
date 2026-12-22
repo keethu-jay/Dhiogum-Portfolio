@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { CatalogWork } from "@/backend/artwork";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { useSiteCopy } from "@/frontend/components/site-copy";
+import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 /** Replaces one artwork picture and keeps the file if the upload fails. */
 export function ReplacePicture({ id, onReplaced }: { id: string; onReplaced: (works: CatalogWork[]) => void }) {
@@ -27,6 +28,7 @@ export function ReplacePicture({ id, onReplaced }: { id: string; onReplaced: (wo
       if (!response.ok || !payload?.works) {
         setRetry(file);
         setError(payload?.error ?? "The picture could not be stored. It is still here so you can try again.");
+        noteSaveFailed();
       } else {
         setRetry(null);
         onReplaced(payload.works);
@@ -34,6 +36,7 @@ export function ReplacePicture({ id, onReplaced }: { id: string; onReplaced: (wo
     } catch {
       setRetry(file);
       setError("The picture could not be stored. It is still here so you can try again.");
+      noteSaveFailed();
     }
     setPending(false);
   }

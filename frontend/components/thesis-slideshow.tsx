@@ -20,6 +20,7 @@ import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { ThesisLightbox } from "@/frontend/components/thesis-lightbox";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { useAlbumEdit } from "@/frontend/editor/album-edit";
+import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 function thesisList(works: CatalogWork[]) {
   return portfolioOrder(works.filter((item) => item.group === "thesis"));
@@ -189,12 +190,14 @@ export function ThesisSlideshow({
         const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
         if (!response.ok || !payload?.works) {
           setError(payload?.error ?? "That picture could not be added.");
+          noteSaveFailed();
           break;
         }
         setList(thesisList(payload.works));
         edit?.note(payload.works);
       } catch {
         setError("That picture could not be added.");
+        noteSaveFailed();
         break;
       }
     }

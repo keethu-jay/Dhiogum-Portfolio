@@ -94,3 +94,5 @@ export default async function WorkPage({
     </SiteCopyProvider>
   );
 }
+
+export const dynamic = "force-dynamic";

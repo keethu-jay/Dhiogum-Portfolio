@@ -5,6 +5,7 @@ import type { CatalogWork, PictureCrop } from "@/backend/artwork";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { ReplacePicture } from "@/frontend/editor/replace-picture";
+import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 type ReelEditValue = {
   works: CatalogWork[];
@@ -90,12 +91,14 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
         const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
         if (!response.ok || !payload?.works) {
           setError(payload?.error ?? "That picture could not be added.");
+          noteSaveFailed();
           break;
         }
         latest = payload.works;
         setWorks(latest);
       } catch {
         setError("That picture could not be added.");
+        noteSaveFailed();
         break;
       }
     }
@@ -118,6 +121,7 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
 
     if (!response.ok || !payload?.works) {
       setError(payload?.error ?? "That picture could not be removed.");
+      noteSaveFailed();
       return;
     }
 
@@ -137,6 +141,14 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, title: work.title, year: work.year, medium: work.medium }),
+      }).then((response) => {
+        if (!response.ok) {
+          setError("Not saved yet");
+          noteSaveFailed();
+        }
+      }).catch(() => {
+        setError("Not saved yet");
+        noteSaveFailed();
       });
     }, 400);
   }
@@ -149,6 +161,14 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ homeFocalId: id }),
+    }).then((response) => {
+      if (!response.ok) {
+        setError("Not saved yet");
+        noteSaveFailed();
+      }
+    }).catch(() => {
+      setError("Not saved yet");
+      noteSaveFailed();
     });
   }
 
@@ -164,6 +184,14 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, crop }),
+      }).then((response) => {
+        if (!response.ok) {
+          setError("Not saved yet");
+          noteSaveFailed();
+        }
+      }).catch(() => {
+        setError("Not saved yet");
+        noteSaveFailed();
       });
     }, 400);
   }

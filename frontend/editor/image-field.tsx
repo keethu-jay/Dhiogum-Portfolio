@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { useSiteCopy } from "@/frontend/components/site-copy";
+import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 /** Editor control for an update image. A file is stored in Supabase, or a link can be pasted. */
 export function ImageField({
@@ -35,6 +36,7 @@ export function ImageField({
       if (!response.ok || !payload?.url) {
         setRetry(file);
         setError(payload?.error ?? "The picture could not be saved. It is still here so you can try again.");
+        noteSaveFailed();
         return;
       }
       onChange(payload.url);
@@ -43,6 +45,7 @@ export function ImageField({
       setPending(false);
       setRetry(file);
       setError("The picture could not be saved. It is still here so you can try again.");
+      noteSaveFailed();
     }
   }
 

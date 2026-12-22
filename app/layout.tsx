@@ -43,6 +43,9 @@ export const metadata: Metadata = {
   },
 };
 
+/** Public pages always read the latest saved words and pictures. */
+export const dynamic = "force-dynamic";
+
 /** Wraps every screen with the site fonts and the default browser-tab title. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
