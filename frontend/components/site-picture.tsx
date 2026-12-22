@@ -15,10 +15,12 @@ export function SitePicture({
   imageKey,
   editing = false,
   className = "",
+  wrapClass = "",
 }: {
   imageKey: string;
   editing?: boolean;
   className?: string;
+  wrapClass?: string;
 }) {
   const [image, setImage] = useState<SiteImage | null>(null);
   const [error, setError] = useState("");
@@ -100,7 +102,7 @@ export function SitePicture({
   if (!shown && !editing) return null;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={`flex flex-col gap-2 ${wrapClass}`}>
       {shown ? (
         <img src={shown.imageUrl} alt={shown.alt} className={className} style={cropStyle} />
       ) : null}

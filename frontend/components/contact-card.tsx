@@ -38,7 +38,7 @@ function knownFields(lines: ContactLine[]) {
 }
 
 /** Email, Instagram, and any other contact line. The same card is on About and Inquiries. */
-export function ContactCard({ className = "" }: { className?: string }) {
+export function ContactCard({ className = "", fit = false }: { className?: string; fit?: boolean }) {
   const { copy, save } = useSiteCopy();
   const ref = useRef<HTMLElement>(null);
   const [selected, setSelected] = useState(false);
@@ -107,7 +107,7 @@ export function ContactCard({ className = "" }: { className?: string }) {
       data-contact-card=""
       className={`relative flex w-full flex-col border-[3px] border-ink bg-line p-4 text-ink ${className}`}
       style={
-        box
+        box && !fit
           ? {
               width: `min(100%, ${box.width}px)`,
               height: box.height,
@@ -135,7 +135,7 @@ export function ContactCard({ className = "" }: { className?: string }) {
           </button>
         </div>
       ) : null}
-      <div className={box ? "min-h-0 flex-1 overflow-auto" : ""}>
+      <div className={box && !fit ? "min-h-0 flex-1 overflow-auto" : ""}>
         <SiteWords as="p" field="contactTitle" className="font-display text-lg font-bold leading-none sm:text-xl" />
         <ul className="mt-3 flex flex-col gap-3">
           {copy.contactLines.map((line) => {
