@@ -32,7 +32,8 @@ export function SiteShell({
   /** Double-click a menu name to rename that page. */
   onRename?: (path: string, label: string) => void;
 }) {
-  const frame = "relative w-full";
+  // Layout breakpoints follow this page width, including the scaled editor board.
+  const frame = "relative w-full @container";
   const height =
     path === "/"
       ? board

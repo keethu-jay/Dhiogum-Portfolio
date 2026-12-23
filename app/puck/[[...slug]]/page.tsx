@@ -4,7 +4,9 @@ import { findStoredWork, loadCatalog } from "@/backend/catalog";
 import { editorIsSignedIn } from "@/backend/editor-auth";
 import { loadPage } from "@/backend/load-page";
 import { loadMenu } from "@/backend/menu";
+import { readSiteImages } from "@/backend/db/site-images";
 import { readSiteCopy } from "@/backend/site-copy";
+import { SiteImagesProvider } from "@/frontend/components/site-images";
 import { pathFromSegments } from "@/backend/pages";
 import { ArtworkEditor } from "@/frontend/components/artwork-editor";
 import { SiteCopyProvider } from "@/frontend/components/site-copy";
@@ -77,7 +79,11 @@ export default async function Page({
   }
 
   const works = path === "/" || path === "/portfolio" || path === "/portfolio/thesis" ? await loadCatalog() : [];
-  return <Editor path={path} data={data} menu={await loadMenu()} copy={await readSiteCopy()} works={works} />;
+  return (
+    <SiteImagesProvider images={await readSiteImages()}>
+      <Editor path={path} data={data} menu={await loadMenu()} copy={await readSiteCopy()} works={works} />
+    </SiteImagesProvider>
+  );
 }
 
 export const dynamic = "force-dynamic";

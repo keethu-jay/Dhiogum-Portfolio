@@ -1,6 +1,6 @@
 "use client";
 
-/** Draws the editor board: the public page at 75% size, plus editing controls. */
+/** Draws the editor board: the public page at desktop width, then scaled down, plus editing controls. */
 import type { Data } from "@puckeditor/core";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -20,9 +20,9 @@ import { SiteShell } from "@/frontend/components/site-shell";
 import { ThesisSlideshow } from "@/frontend/components/thesis-slideshow";
 import { editorConfig } from "@/frontend/editor/config";
 
-/** The page is drawn at this share of its desktop size, close to a Canva zoom. */
-const zoom = 0.75;
-const boardWidth = 1280;
+/** Desktop public pages are checked at this width. The board uses that width, then scales down. */
+const boardWidth = 1440;
+const maxZoom = 0.75;
 
 type Anchor = { top: number; left: number };
 
@@ -45,7 +45,7 @@ function BlockView({ item }: { item: Data["content"][number] }) {
 }
 
 /**
- * The public page, shrunk to 75%, so editing starts from what visitors see.
+ * The public page at 1440px, then scaled to fit the editor, so editing starts from what visitors see.
  * Clicking a section reports that section. The site name reports the page look.
  */
 export function PageCanvas({
@@ -72,7 +72,9 @@ export function PageCanvas({
   works?: CatalogWork[];
 }) {
   const frame = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(900);
+  const [zoom, setZoom] = useState(maxZoom);
   const [activeId, setActiveId] = useState<string | null>(null);
   const rootProps = data.root?.props as { title?: unknown; kicker?: unknown; look?: unknown; thumbRatio?: unknown; captions?: unknown } | undefined;
   const look = pageLookProps(readLook(rootProps?.look));
@@ -118,6 +120,21 @@ export function PageCanvas({
   }, [path, data]);
 
   useEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+
+    const fit = () => {
+      // Keep the 1440px page readable, and shrink further only when the canvas is narrower.
+      const next = Math.min(maxZoom, Math.max(0.45, (node.clientWidth - 32) / boardWidth));
+      setZoom((current) => (Math.abs(current - next) < 0.005 ? current : next));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     function down(event: PointerEvent) {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -130,11 +147,11 @@ export function PageCanvas({
   }, []);
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto" style={{ background: "#e4dfd8" }}>
+    <div ref={scroller} className="min-h-0 flex-1 overflow-auto" style={{ background: "#e4dfd8" }}>
       <div id="text-tools" className="sticky top-0 z-40 empty:hidden" />
       <p className="px-6 pt-4 text-center text-sm" style={{ color: "#5c534c" }}>
         {path === "/" ? (
-          "75% · Double-click the words. Hover a picture for crop, add, and delete."
+          `${Math.round(zoom * 100)}% · Double-click the words. Hover a picture for crop, add, and delete.`
         ) : (
           <>
             <span className="mb-1 block text-base leading-none tracking-[0.5em]" aria-hidden="true">
@@ -159,7 +176,7 @@ export function PageCanvas({
         >
           <SiteShell path={path} menu={menu} board onRename={onRename}>
             {path === "/" ? <HomeCarousel works={works} /> : null}
-            {path === "/portfolio" ? <PortfolioAlbum works={works} editing /> : null}
+            {path === "/portfolio" ? <PortfolioAlbum works={works} editing albumWidth={980} /> : null}
             {path === "/portfolio/thesis" ? (
               <ThesisSlideshow
                 editing

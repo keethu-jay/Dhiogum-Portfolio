@@ -210,10 +210,11 @@ export function ContactCard({ className = "", page }: { className?: string; page
                       <div className={rowClass}>{lineBody}</div>
                       <input
                         value={line.href}
+                        size={1}
                         aria-label={`Link for ${line.text || "contact"}`}
                         placeholder="https:// or mailto:"
                         onChange={(event) => changeLine(line.id, { href: event.target.value })}
-                        className="mt-1 w-full border border-ink/40 bg-transparent px-1 py-0.5 text-xs"
+                        className="mt-1 w-full min-w-0 border border-ink/40 bg-transparent px-1 py-0.5 text-xs"
                       />
                     </div>
                     <button

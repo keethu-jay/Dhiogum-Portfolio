@@ -42,7 +42,7 @@ function moved(start: BoxGeom, kind: "move" | Corner, dx: number, dy: number): B
   const x = kind === "move" ? start.x + dx : kind === "sw" || kind === "nw" ? start.x + (start.width - width) : start.x;
   const y = kind === "move" ? start.y + dy : kind === "ne" || kind === "nw" ? start.y + (start.height - height) : start.y;
   return {
-    x: Math.round(clamp(x, 0, 1180)),
+    x: Math.round(clamp(x, 0, 1340)),
     y: Math.round(clamp(y, 0, 2400)),
     width: Math.round(width),
     height: Math.round(height),

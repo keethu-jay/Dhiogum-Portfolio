@@ -89,7 +89,7 @@ export function InquiryForm({
     "w-full min-w-0 max-w-full border-[3px] border-line bg-background px-3 py-2.5 text-lg text-foreground outline-none focus:border-accent";
 
   return (
-    <PageSection className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 py-12 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-10 sm:py-24">
+    <PageSection className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 py-12 @sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] @sm:gap-10 @sm:py-24">
       <div className="min-w-0">
         <LiveText
           as="h1"

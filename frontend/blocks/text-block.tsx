@@ -131,17 +131,17 @@ export function TextBlock({
   const bodyCopy = (
     <>
       {about ? (
-        <div className="mt-6 flex w-full flex-col items-stretch gap-6 lg:flex-row lg:items-start">
+        <div className="mt-6 flex w-full flex-col items-stretch gap-6 @lg:flex-row @lg:items-start">
           <SitePicture
             imageKey="about-portrait"
             editing={Boolean(editing)}
-            wrapClass="w-full shrink-0 lg:w-[40%]"
+            wrapClass="w-full shrink-0 @lg:w-[40%]"
             className="aspect-[3/4] h-auto w-full rounded-2xl object-cover"
           />
           <div className="min-w-0 flex-1">
             {first !== undefined && first.length > 0 ? words(first, 0, "!mt-0") : editing ? words(first ?? "", 0, "!mt-0") : null}
           </div>
-          <ContactCard page="about" className="w-full shrink-0 self-start lg:w-auto" />
+          <ContactCard page="about" className="w-full shrink-0 self-start @lg:w-auto" />
         </div>
       ) : null}
       {(about ? rest : paragraphs).map((paragraph, index) => (
@@ -187,7 +187,7 @@ export function TextBlock({
   return (
     <div
       // Saved x/y are desktop pixels. Below 1024px the boxes stack by position, full width.
-      className="absolute z-20 overflow-auto max-lg:!static max-lg:!left-auto max-lg:!top-auto max-lg:!h-auto max-lg:!w-full max-lg:!overflow-visible"
+      className="absolute z-20 overflow-auto @max-lg:!static @max-lg:!left-auto @max-lg:!top-auto @max-lg:!h-auto @max-lg:!w-full @max-lg:!overflow-visible"
       style={{
         left: placed.x,
         top: placed.y,
