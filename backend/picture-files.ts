@@ -2,6 +2,9 @@ import { getSupabase } from "@/backend/supabase";
 
 const bucket = "artwork";
 
+/** Free-plan file storage. Database size is a separate 500 MB limit and is not this number. */
+export const storageLimitBytes = 1_000_000_000;
+
 /** A new file name every time, so a replaced picture is not kept by the browser cache. */
 export function picturePath(id: string, type: string) {
   const extension = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";

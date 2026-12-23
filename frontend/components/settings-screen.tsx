@@ -35,22 +35,35 @@ export function SettingsScreen({
   const [mode, setMode] = useState(mailMode);
   const [mailError, setMailError] = useState("");
   const [mailCheck, setMailCheck] = useState(copy.emailChecking);
+  const [mailOk, setMailOk] = useState<boolean | null>(null);
   const [storage, setStorage] = useState("");
   const [rows, setRows] = useState(inquiries);
+
+  function readStorage() {
+    void fetch("/api/storage-usage")
+      .then((response) => response.json())
+      .then((body: { bytes?: number; limit?: number }) => {
+        if (typeof body.bytes !== "number") return;
+        const used = (body.bytes / 1_000_000).toFixed(1);
+        const limitBytes = typeof body.limit === "number" ? body.limit : 1_000_000_000;
+        const limit = limitBytes >= 1_000_000_000 ? `${limitBytes / 1_000_000_000} GB` : `${(limitBytes / 1_000_000).toFixed(0)} MB`;
+        setStorage(`${used} MB of ${limit}`);
+      })
+      .catch(() => undefined);
+  }
 
   useEffect(() => {
     void fetch("/api/email-status")
       .then((response) => response.json())
       .then((body: { ok?: boolean; error?: string }) => {
+        setMailOk(Boolean(body.ok));
         setMailCheck(body.ok ? copy.emailConnected : body.error || copy.emailNotSetup);
       })
-      .catch(() => setMailCheck("Email not working: Email could not be checked."));
-    void fetch("/api/storage-usage")
-      .then((response) => response.json())
-      .then((body: { bytes?: number }) => {
-        if (typeof body.bytes === "number") setStorage(`${(body.bytes / 1_000_000).toFixed(1)} MB used`);
-      })
-      .catch(() => undefined);
+      .catch(() => {
+        setMailOk(false);
+        setMailCheck("Email not working: Email could not be checked.");
+      });
+    readStorage();
   }, [copy.emailConnected, copy.emailNotSetup]);
   const dayTotal = Object.values(viewers.days).reduce((sum, count) => sum + count, 0);
   const days = Object.entries(viewers.days).sort(([a], [b]) => b.localeCompare(a));
@@ -105,14 +118,23 @@ export function SettingsScreen({
         </nav>
       </header>
       <section className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-10">
-        <p className="text-sm">{mailCheck}</p>
-        {storage ? <p className="text-sm">{storage}</p> : null}
+        <p className="text-sm">
+          <span className="font-bold">Email </span>
+          <span style={mailOk === false ? { color: "#ffb4a8" } : undefined}>{mailCheck}</span>
+        </p>
+        {storage ? (
+          <p className="text-sm">
+            <span className="font-bold">Storage </span>
+            {storage}
+          </p>
+        ) : null}
         {tab === "password" ? <PasswordSettings /> : null}
         {tab === "visitors" ? (
           <>
             <h1 className="font-display text-4xl font-bold">Viewers</h1>
             <p className="font-display text-6xl font-bold text-line">{viewers.count}</p>
-            <p className="text-lg">Unique browsers that have opened the site. A browser is counted once.</p>
+            <p className="text-lg font-bold">Unique browsers</p>
+            <p className="text-lg">A browser is counted once.</p>
             {viewers.count > dayTotal ? (
               <p className="text-base">Earlier visits were stored only as this total. New visits are listed by day.</p>
             ) : null}
@@ -184,6 +206,24 @@ export function SettingsScreen({
                   ) : null}
                   {item.message ? <p className="mt-3 whitespace-pre-wrap text-lg">{item.message}</p> : null}
                   {item.files.length > 0 ? <p className="mt-2 text-sm">Pictures: {item.files.join(", ")}</p> : null}
+                  <button
+                    type="button"
+                    className="mt-3 underline"
+                    onClick={() => {
+                      if (!window.confirm("Delete this message? This cannot be undone.")) return;
+                      void fetch("/api/inquiries", {
+                        method: "DELETE",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id: item.id }),
+                      }).then((response) => {
+                        if (!response.ok) return;
+                        setRows((current) => current.filter((row) => row.id !== item.id));
+                        readStorage();
+                      });
+                    }}
+                  >
+                    Delete
+                  </button>
                 </li>
               ))}
             </ul>

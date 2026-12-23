@@ -1,19 +1,23 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { editorCookieName } from "@/backend/editor-auth";
-import { countViewer } from "@/backend/viewers";
+import { countViewer, visitMayCount } from "@/backend/viewers";
 
 const seenCookie = "dhiogo_viewer";
 
 /** Counts a browser once. Later visits from that browser are not counted again. */
 export async function POST(request: Request) {
   const jar = await cookies();
-  if (jar.get(seenCookie) || jar.get(editorCookieName)) {
+  if (jar.get(seenCookie) || jar.get(editorCookieName) || !visitMayCount(request)) {
     return NextResponse.json({ counted: false });
   }
 
   const body = (await request.json().catch(() => null)) as { path?: unknown } | null;
-  await countViewer(typeof body?.path === "string" ? body.path : "/");
+  const path = typeof body?.path === "string" ? body.path : "/";
+  if (path.endsWith("/edit") || path === "/edit" || path.startsWith("/settings") || path.startsWith("/puck")) {
+    return NextResponse.json({ counted: false });
+  }
+  await countViewer(path);
   const response = NextResponse.json({ counted: true });
   response.cookies.set(seenCookie, "1", {
     httpOnly: true,

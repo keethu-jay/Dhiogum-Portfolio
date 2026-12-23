@@ -38,6 +38,23 @@ export async function readViewerCount() {
   return (await readViewerLog()).count;
 }
 
+/** True when this request may add a unique-browser visit. */
+export function visitMayCount(request: Request) {
+  if (process.env.NODE_ENV !== "production") return false;
+  if (process.env.VERCEL_ENV !== "production") return false;
+
+  const host = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "").split(":")[0]?.toLowerCase() ?? "";
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host.endsWith(".localhost")) return false;
+
+  const agent = request.headers.get("user-agent") ?? "";
+  if (!agent.trim()) return false;
+  if (/bot|crawl|spider|slurp|facebookexternalhit|preview|headless|playwright|puppeteer|phantom|selenium|\bnode\b|undici|curl\/|wget\/|python-requests|go-http-client|axios\/|postman/i.test(agent)) {
+    return false;
+  }
+
+  return true;
+}
+
 export async function countViewer(path = "/") {
   const supabase = getSupabase();
   if (!supabase) return 0;

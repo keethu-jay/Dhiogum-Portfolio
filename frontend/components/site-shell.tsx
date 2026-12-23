@@ -108,7 +108,7 @@ export function SiteShell({
           <SiteMenu path={path} menu={menu} hrefFor={onEditLook || board ? editHref : undefined} onRename={onRename} board={board} />
         </div>
       </header>
-      <ViewPing />
+      {board ? null : <ViewPing />}
       <main className="relative flex min-h-0 flex-1 flex-col">{children}</main>
     </div>
   );

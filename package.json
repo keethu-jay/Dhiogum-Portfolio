@@ -17,7 +17,8 @@
     "test:thesis-grid": "node scripts/test-thesis-grid.mjs",
     "test:page-menu": "node scripts/test-page-menu.mjs",
     "test:placeholders": "node scripts/test-placeholders.mjs",
-    "test:live-edits": "node scripts/test-live-edits.mjs"
+    "test:live-edits": "node scripts/test-live-edits.mjs",
+    "reset-views": "node scripts/reset-views.mjs"
   },
   "dependencies": {
     "@puckeditor/core": "^0.24.2",

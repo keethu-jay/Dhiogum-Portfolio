@@ -119,6 +119,37 @@ export async function findInquiry(id: string) {
   return items.find((item) => item.id === id) ?? null;
 }
 
+/**
+ * Inquiry pictures are emailed, not kept in Storage.
+ * If a stored path ever starts with inquiry-, remove only that file.
+ * Artwork and site pictures never use that prefix.
+ */
+async function removeInquiryFiles(files: string[]) {
+  const supabase = getSupabase();
+  if (!supabase) return;
+  const paths = files
+    .map((file) => {
+      const marker = "/storage/v1/object/public/artwork/";
+      const at = file.indexOf(marker);
+      const path = at >= 0 ? decodeURIComponent(file.slice(at + marker.length)) : file;
+      return path.startsWith("inquiry-") ? path : null;
+    })
+    .filter((path): path is string => Boolean(path));
+  if (paths.length === 0) return;
+  await supabase.storage.from("artwork").remove(paths);
+}
+
+/** Removes one inquiry row and any inquiry-prefixed files stored for it. */
+export async function deleteInquiry(id: string) {
+  const inquiry = await findInquiry(id);
+  if (!inquiry) return false;
+  await removeInquiryFiles(inquiry.files);
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  const removed = await supabase.from("inquiries").delete().eq("id", id);
+  return !removed.error;
+}
+
 export async function readMailMode(): Promise<MailMode> {
   const supabase = getSupabase();
   if (!supabase) return "full";
