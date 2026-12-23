@@ -2,8 +2,8 @@
 
 /** Contact lines on About and Inquiries. The editor can add, edit, and reorder them. */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { contactIconOf, type ContactBox, type ContactIcon, type ContactLine, type ContactPage } from "@/backend/site-words";
-import { LiveText } from "@/frontend/components/inline-text";
+import { createPortal } from "react-dom";
+import { contactIconOf, contactIcons, type ContactBox, type ContactIcon, type ContactLine, type ContactPage } from "@/backend/site-words";
 import { cssPaint, isPaint } from "@/frontend/components/palette";
 import { SiteWords, useSiteCopy } from "@/frontend/components/site-copy";
 import { safeHref } from "@/frontend/blocks/rich-text";
@@ -66,6 +66,19 @@ function lineHref(line: ContactLine) {
   return safeHref(line.href);
 }
 
+const iconLabels: Record<ContactIcon, string> = {
+  mail: "Mail",
+  instagram: "Instagram",
+  phone: "Phone",
+  link: "Link",
+  none: "None",
+};
+
+/** Instagram, phone, and other link lines keep an address. Mail stays plain text. */
+function lineHasLink(icon: ContactIcon) {
+  return icon === "instagram" || icon === "phone" || icon === "link";
+}
+
 function knownFields(lines: ContactLine[]) {
   const patch: { contactLines: ContactLine[]; email?: string; instagram?: string } = { contactLines: lines };
   const mail = lines.find((line) => line.id === "email");
@@ -86,7 +99,11 @@ function knownFields(lines: ContactLine[]) {
 export function ContactCard({ className = "", page }: { className?: string; page: ContactPage }) {
   const { copy, save } = useSiteCopy();
   const ref = useRef<HTMLElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [popupAt, setPopupAt] = useState({ top: 12, left: 12 });
+  const editingLine = copy.contactLines.find((line) => line.id === editingId) ?? null;
   const look = copy.contactLooks[page];
   const box = look.box;
   const fill = look.background && isPaint(look.background) ? cssPaint(look.background) : undefined;
@@ -95,11 +112,26 @@ export function ContactCard({ className = "", page }: { className?: string; page
     if (!save) return;
     function down(event: PointerEvent) {
       const target = event.target;
-      if (!(target instanceof Node) || ref.current?.contains(target)) return;
+      if (!(target instanceof Node)) return;
+      if (popup.current?.contains(target)) return;
+      if (ref.current?.contains(target)) {
+        if (!(target instanceof Element) || !target.closest("[data-contact-line]")) {
+          setEditingId(null);
+        }
+        return;
+      }
       setSelected(false);
+      setEditingId(null);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setEditingId(null);
     }
     document.addEventListener("pointerdown", down);
-    return () => document.removeEventListener("pointerdown", down);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [save]);
 
   function write(lines: ContactLine[]) {
@@ -110,10 +142,30 @@ export function ContactCard({ className = "", page }: { className?: string; page
     write(copy.contactLines.map((line) => (line.id === id ? { ...line, ...patch } : line)));
   }
 
+  function placePopup(rect: DOMRect) {
+    const width = 256;
+    const height = 320;
+    const below = rect.bottom + 8;
+    const top = below + height > window.innerHeight - 12 ? Math.max(12, rect.top - height - 8) : below;
+    setPopupAt({
+      top,
+      left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
+    });
+  }
+
   function addLine() {
     const id = crypto.randomUUID().slice(0, 8);
     write([...copy.contactLines, { id, text: "New contact", href: "https://", icon: "link" }]);
     setSelected(true);
+    setEditingId(id);
+    const card = ref.current?.getBoundingClientRect();
+    if (card) placePopup(card);
+  }
+
+  function openLine(line: ContactLine, node: HTMLElement) {
+    setSelected(true);
+    setEditingId(line.id);
+    placePopup(node.getBoundingClientRect());
   }
 
   function resize(edge: "se" | "e" | "s", event: ReactPointerEvent<HTMLElement>) {
@@ -153,11 +205,11 @@ export function ContactCard({ className = "", page }: { className?: string; page
     window.addEventListener("pointerup", onUp);
   }
 
-  return (
+  const card = (
     <aside
       ref={ref}
       data-contact-card=""
-      className={`relative flex w-fit max-w-full flex-col border-[3px] border-ink bg-line p-4 text-ink ${className}`}
+      className={`relative flex w-fit max-w-full flex-col border-[3px] border-ink bg-line p-4 text-ink ${save ? "w-full" : className}`}
       style={{
         // Saved width may grow the card, but never below the lines and never with a leftover empty height.
         width: box ? `min(100%, max(${box.width}px, max-content))` : undefined,
@@ -174,14 +226,6 @@ export function ContactCard({ className = "", page }: { className?: string; page
           : undefined
       }
     >
-      {save ? (
-        <div className="mb-2 flex shrink-0 items-center justify-between gap-2 bg-white px-2 py-1 text-xs font-bold text-[#181818]">
-          <span>Contact</span>
-          <button type="button" className="rounded-full px-2 py-1" onClick={addLine}>
-            Add a line
-          </button>
-        </div>
-      ) : null}
       <div>
         <SiteWords as="p" field="contactTitle" className="font-display text-lg font-bold leading-none sm:text-xl" />
         <ul className="mt-3 flex flex-col gap-3">
@@ -190,42 +234,27 @@ export function ContactCard({ className = "", page }: { className?: string; page
             const icon = contactIconOf(line);
             const textClass = "text-base font-bold leading-5";
             const rowClass = "inline-flex items-center gap-2 no-underline";
-            const body = save ? (
-              <LiveText as="span" text={line.text} onCommit={(text) => changeLine(line.id, { text })} className={textClass} />
-            ) : (
-              <span className={textClass}>{line.text}</span>
-            );
             const lineBody = (
               <>
                 <ContactIconMark icon={icon} />
-                {body}
+                <span className={textClass}>{line.text}</span>
               </>
             );
 
             return (
               <li key={line.id}>
                 {save ? (
-                  <div className="flex items-start gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className={rowClass}>{lineBody}</div>
-                      <input
-                        value={line.href}
-                        size={1}
-                        aria-label={`Link for ${line.text || "contact"}`}
-                        placeholder="https:// or mailto:"
-                        onChange={(event) => changeLine(line.id, { href: event.target.value })}
-                        className="mt-1 w-full min-w-0 border border-ink/40 bg-transparent px-1 py-0.5 text-xs"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${line.text || "contact line"}`}
-                      className="grid h-6 w-6 shrink-0 place-items-center text-lg leading-none"
-                      onClick={() => write(copy.contactLines.filter((item) => item.id !== line.id))}
-                    >
-                      ×
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    data-contact-line=""
+                    className={`${rowClass} bg-transparent p-0 text-left text-ink`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openLine(line, event.currentTarget);
+                    }}
+                  >
+                    {lineBody}
+                  </button>
                 ) : href ? (
                   <a
                     href={href}
@@ -269,5 +298,81 @@ export function ContactCard({ className = "", page }: { className?: string; page
         </>
       ) : null}
     </aside>
+  );
+
+  if (!save) return card;
+
+  const icon = editingLine ? contactIconOf(editingLine) : "none";
+
+  return (
+    <div className={`flex w-fit max-w-full flex-col items-start ${className}`}>
+      {card}
+      <button type="button" className="mt-1 px-0 py-0.5 text-xs font-bold text-[#5c534c]" onClick={addLine}>
+        Add a line
+      </button>
+      {editingLine
+        ? createPortal(
+            <div
+              ref={popup}
+              data-edit-popup
+              className="fixed z-50 flex max-h-[min(20rem,calc(100vh-1.5rem))] w-64 flex-col gap-2 overflow-y-auto rounded-2xl bg-white p-3 shadow-2xl"
+              style={{ top: popupAt.top, left: popupAt.left, color: "#181818" }}
+              onMouseDown={(event) => event.stopPropagation()}
+            >
+              <label className="flex flex-col gap-1 text-sm">
+                Text
+                <input
+                  className="w-full rounded-lg border border-[#d7d7d7] bg-white px-2 py-1 text-sm"
+                  value={editingLine.text}
+                  onChange={(event) => {
+                    const text = event.target.value;
+                    const patch: Partial<ContactLine> = { text };
+                    if (contactIconOf(editingLine) === "mail" && text.includes("@")) {
+                      patch.href = `mailto:${text.trim()}`;
+                    }
+                    changeLine(editingLine.id, patch);
+                  }}
+                />
+              </label>
+              {lineHasLink(icon) ? (
+                <label className="flex flex-col gap-1 text-sm">
+                  Link
+                  <input
+                    className="w-full rounded-lg border border-[#d7d7d7] bg-white px-2 py-1 text-sm"
+                    value={editingLine.href}
+                    onChange={(event) => changeLine(editingLine.id, { href: event.target.value })}
+                  />
+                </label>
+              ) : null}
+              <label className="flex flex-col gap-1 text-sm">
+                Icon
+                <select
+                  className="w-full rounded-lg border border-[#d7d7d7] bg-white px-2 py-1 text-sm"
+                  value={icon}
+                  onChange={(event) => changeLine(editingLine.id, { icon: event.target.value as ContactIcon })}
+                >
+                  {contactIcons.map((choice) => (
+                    <option key={choice} value={choice}>
+                      {iconLabels[choice]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="rounded-full px-3 py-1.5 text-sm font-bold text-white"
+                style={{ background: "#b42318" }}
+                onClick={() => {
+                  write(copy.contactLines.filter((item) => item.id !== editingLine.id));
+                  setEditingId(null);
+                }}
+              >
+                Remove
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
+    </div>
   );
 }
