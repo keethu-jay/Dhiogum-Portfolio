@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type TouchEvent as ReactTouchEvent } from "react";
-import { artworkAlt, type CatalogWork } from "@/backend/artwork";
+import { artworkAlt, artworkFacts, type CatalogWork } from "@/backend/artwork";
 import { FramedPicture } from "@/frontend/components/framed-picture";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 
@@ -24,6 +25,7 @@ export function ThesisLightbox({
   const root = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const touchX = useRef<number | null>(null);
+  const facts = work ? artworkFacts(work) : null;
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -69,7 +71,7 @@ export function ThesisLightbox({
     return () => window.removeEventListener("keydown", onKey);
   }, [index, onClose, onIndex, works.length]);
 
-  if (!work) return null;
+  if (!work || !facts || typeof document === "undefined") return null;
 
   function swipeEnd(event: ReactTouchEvent<HTMLDivElement>) {
     const start = touchX.current;
@@ -81,7 +83,8 @@ export function ThesisLightbox({
     onIndex(dx < 0 ? (index + 1) % works.length : (index - 1 + works.length) % works.length);
   }
 
-  return (
+  // The editor board is scaled, which would trap a fixed overlay. Draw on the page instead.
+  return createPortal(
     <div
       ref={root}
       role="dialog"
@@ -105,15 +108,18 @@ export function ThesisLightbox({
         >
           {copy.closeLabel}
         </button>
+        <p className="text-sm text-muted">
+          {index + 1} / {works.length}
+        </p>
         <Link
           href={`/portfolio/work/${work.id}?from=${encodeURIComponent("/portfolio/thesis")}`}
-          className="border-[3px] border-muted px-4 py-2 font-display text-lg font-bold"
+          className="site-button text-foreground"
         >
           {copy.viewDetails}
         </Link>
       </div>
       <div
-        className="relative flex min-h-0 flex-1 items-center justify-center px-2"
+        className="relative flex min-h-0 flex-1 flex-col px-2"
         onClick={(event) => {
           if (event.target === event.currentTarget) onClose();
         }}
@@ -122,29 +128,48 @@ export function ThesisLightbox({
         }}
         onTouchEnd={swipeEnd}
       >
-        <button
-          type="button"
-          onClick={() => onIndex((index - 1 + works.length) % works.length)}
-          aria-label={copy.previousPicture}
-          className="absolute left-1 z-10 grid h-11 w-11 place-items-center text-foreground"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-10 w-8">
-            <path d="M16 4 L7 12 L16 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <div className="flex min-h-0 w-full min-w-0 items-center justify-center px-12 py-2">
-          <FramedPicture work={work} maxHeight="calc(100dvh - 11rem)" />
+        {facts.title ? <h2 className="px-12 pt-2 text-center font-display text-3xl font-bold sm:text-4xl">{facts.title}</h2> : null}
+        <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-6 lg:flex-row lg:items-center">
+          <button
+            type="button"
+            onClick={() => onIndex((index - 1 + works.length) % works.length)}
+            aria-label={copy.previousPicture}
+            className="absolute left-1 z-10 grid h-11 w-11 place-items-center text-foreground"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-10 w-8">
+              <path d="M16 4 L7 12 L16 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <div className="flex min-h-0 w-full min-w-0 flex-1 items-center justify-center px-12 py-2">
+            <FramedPicture work={work} maxHeight="calc(100dvh - 16rem)" />
+          </div>
+          {facts.medium || facts.year ? (
+            <div className="flex w-full max-w-xs shrink-0 flex-col justify-center gap-4 px-12 pb-2 lg:w-52 lg:px-4">
+              {facts.medium ? (
+                <div>
+                  <p className="text-sm text-muted">{copy.mediumField}</p>
+                  <p className="text-lg font-bold">{facts.medium}</p>
+                </div>
+              ) : null}
+              {facts.year ? (
+                <div>
+                  <p className="text-sm text-muted">{copy.yearField}</p>
+                  <p className="text-lg font-bold">{facts.year}</p>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => onIndex((index + 1) % works.length)}
+            aria-label={copy.nextPicture}
+            className="absolute right-1 z-10 grid h-11 w-11 place-items-center text-foreground"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-10 w-8">
+              <path d="M8 4 L17 12 L8 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => onIndex((index + 1) % works.length)}
-          aria-label={copy.nextPicture}
-          className="absolute right-1 z-10 grid h-11 w-11 place-items-center text-foreground"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-10 w-8">
-            <path d="M8 4 L17 12 L8 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
       </div>
       <div className="flex gap-2 overflow-x-auto px-3 py-3 sm:px-6">
         {works.map((item, itemIndex) => (
@@ -160,6 +185,7 @@ export function ThesisLightbox({
           </button>
         ))}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

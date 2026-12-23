@@ -3,8 +3,7 @@
 /** Editor for one picture page: title, medium, year, and the framed picture. */
 import Link from "next/link";
 import { useState } from "react";
-import { artworkAlt, artworkNeedsDetails, type CatalogWork } from "@/backend/artwork";
-import { NeedsDetails } from "@/frontend/components/artwork-facts";
+import { artworkAlt, type CatalogWork } from "@/backend/artwork";
 import type { PageLook } from "@/backend/content-types";
 import { FramedPicture } from "@/frontend/components/framed-picture";
 import { pageLookProps } from "@/frontend/components/page-look";
@@ -65,7 +64,6 @@ export function ArtworkEditor({
           {pending ? copy.savingLabel : copy.saveLabel}
         </button>
         {status ? <p className="text-lg font-bold">{status}</p> : null}
-        {artworkNeedsDetails({ title, medium, year }) ? <NeedsDetails work={{ title, medium, year }} label={copy.needsTitle} /> : null}
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-8 lg:flex-row lg:items-center lg:gap-8 lg:px-10">
         <FramedPicture work={{ ...work, title, medium, year }} maxHeight="calc(100dvh - 12rem)" alt={artworkAlt({ title, medium, year })} />

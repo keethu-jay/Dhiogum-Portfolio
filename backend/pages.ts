@@ -88,6 +88,14 @@ export const starterPages: Record<SitePath, PageData> = {
 };
 
 /** Saved pages from Supabase are untyped JSON. This checks they at least look like a page. */
+/** The thesis statement block that belongs under the thesis title. */
+export function isThesisStatementBlock(item: { type?: string; props?: { id?: unknown; heading?: unknown } }) {
+  if (item.type !== "TextBlock") return false;
+  const id = item.props?.id;
+  const heading = item.props?.heading;
+  return id === "thesis-statement" || (typeof heading === "string" && heading.startsWith("Undergraduate Thesis"));
+}
+
 export function isStoredPage(value: unknown): value is PageData {
   if (!value || typeof value !== "object") {
     return false;

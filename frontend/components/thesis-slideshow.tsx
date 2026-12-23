@@ -2,20 +2,17 @@
 
 /** Thesis pictures in a landscape grid. A click opens the whole picture. */
 import Image from "next/image";
-import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import {
   artworkAlt,
-  artworkNeedsDetails,
+  artworkFacts,
   portfolioOrder,
-  readThesisCaptions,
   readThesisRatio,
   thesisFocus,
   thesisRatioSize,
   type CatalogWork,
-  type ThesisCaptions,
   type ThesisThumbRatio,
 } from "@/backend/artwork";
-import { ArtworkFacts, NeedsDetails } from "@/frontend/components/artwork-facts";
 import { LiveText } from "@/frontend/components/inline-text";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { ThesisLightbox } from "@/frontend/components/thesis-lightbox";
@@ -45,22 +42,16 @@ function notifyPicture() {
   window.dispatchEvent(new Event("thesis-picture"));
 }
 
-function Caption({ work, editing = false }: { work: CatalogWork; editing?: boolean }) {
-  const { copy } = useSiteCopy();
-  if (editing) {
-    return (
-      <div className="px-1 pt-2 text-center">
-        <p className="font-display text-lg font-bold text-line">{work.title}</p>
-        <p className="text-base text-muted">{work.medium}</p>
-        <p className="text-base text-muted">{work.year}</p>
-        {artworkNeedsDetails(work) ? <NeedsDetails work={work} label={copy.needsTitle} /> : null}
-      </div>
-    );
-  }
+/** Title in the display font, then medium and year on one muted line. */
+function Caption({ work }: { work: CatalogWork }) {
+  const facts = artworkFacts(work);
+  const line = [facts.medium, facts.year].filter(Boolean).join(" · ");
+  if (!facts.title && !line) return null;
 
   return (
-    <div className="px-1 pt-2 text-center">
-      <ArtworkFacts work={work} titleClass="font-display text-lg font-bold text-line" lineClass="text-base text-muted" />
+    <div className="px-1 pt-3 text-center">
+      {facts.title ? <p className="font-display text-lg font-bold text-foreground sm:text-xl">{facts.title}</p> : null}
+      {line ? <p className="mt-1 text-base text-muted">{line}</p> : null}
     </div>
   );
 }
@@ -72,7 +63,7 @@ export function ThesisSlideshow({
   kicker = "THESIS",
   title = "Personal Spaces",
   thumbRatio,
-  captions,
+  statement,
   onLabel,
 }: {
   works?: CatalogWork[];
@@ -80,7 +71,8 @@ export function ThesisSlideshow({
   kicker?: string;
   title?: string;
   thumbRatio?: ThesisThumbRatio | string;
-  captions?: ThesisCaptions | string;
+  captions?: string;
+  statement?: ReactNode;
   onLabel?: (patch: { kicker?: string; title?: string }) => void;
 }) {
   const edit = useAlbumEdit();
@@ -93,7 +85,6 @@ export function ThesisSlideshow({
     setList(thesisList(works));
   }
   const ratio = readThesisRatio(thumbRatio);
-  const captionMode = readThesisCaptions(captions);
   const size = thesisRatioSize(ratio);
   const urlPicture = useSyncExternalStore(subscribePicture, pictureFromUrl, () => null);
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -252,9 +243,7 @@ export function ThesisSlideshow({
         )}
         <span className="h-[3px] flex-1 bg-muted" />
       </div>
-      {editing && list.some((work) => artworkNeedsDetails(work)) ? (
-        <p className="px-4 pt-6 text-center text-lg font-bold">{copy.needsTitle}: {list.filter((work) => artworkNeedsDetails(work)).length}</p>
-      ) : null}
+      {statement ? <div className="mx-auto w-full max-w-3xl px-4">{statement}</div> : null}
       {list.length === 0 && !editing ? <p className="px-4 pt-10 text-center text-lg text-muted">{copy.noPictures}</p> : null}
       {list.length === 0 ? (
         editing ? (
@@ -271,7 +260,7 @@ export function ThesisSlideshow({
           </div>
         ) : null
       ) : (
-        <div data-thesis-grid="" className="mx-auto mt-10 grid w-full max-w-6xl grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+        <div data-thesis-grid="" className="mx-auto mt-10 grid w-full max-w-6xl grid-cols-1 gap-6 px-4 md:grid-cols-2 lg:grid-cols-3">
           {list.map((work) => {
             const focus = thesisFocus(work);
             const selected = editing && edit?.selectedId === work.id;
@@ -285,23 +274,21 @@ export function ThesisSlideshow({
                   alt={artworkAlt(work)}
                   width={work.width}
                   height={work.height}
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   loading={list.indexOf(work) === 0 ? "eager" : "lazy"}
                   fetchPriority={list.indexOf(work) === 0 ? "high" : "auto"}
                   draggable={false}
                   className="h-full w-full object-cover"
                   style={{ objectPosition: `${focus.x * 100}% ${focus.y * 100}%` }}
                 />
-                {captionMode === "hover" ? (
-                  <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-ink/80 px-2 py-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                    <Caption work={work} editing={editing} />
-                  </span>
-                ) : null}
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ink/70 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+                  <span className="font-display text-2xl font-bold text-foreground">View</span>
+                </span>
               </span>
             );
 
             return (
-              <figure key={work.id} className="group min-w-0">
+              <figure key={work.id} className="group min-w-0 transition-transform duration-200 hover:-translate-y-1">
                 {editing ? (
                   <button
                     type="button"
@@ -325,7 +312,7 @@ export function ThesisSlideshow({
                     {thumb}
                   </button>
                 )}
-                {captionMode === "under" ? <Caption work={work} editing={editing} /> : null}
+                <Caption work={work} />
               </figure>
             );
           })}

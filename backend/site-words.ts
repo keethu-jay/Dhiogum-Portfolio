@@ -72,7 +72,6 @@ export type SiteCopy = {
   nextPicture: string;
   viewDetails: string;
   addPicture: string;
-  needsTitle: string;
   noPictures: string;
   loadingLabel: string;
   notFoundTitle: string;
@@ -153,7 +152,6 @@ export const defaultSiteCopy: SiteCopy = {
   nextPicture: "Next picture",
   viewDetails: "View details",
   addPicture: "Add picture",
-  needsTitle: "Needs a title",
   noPictures: "No pictures yet.",
   loadingLabel: "Loading…",
   notFoundTitle: "This page is not here.",
@@ -276,7 +274,6 @@ export function readCopy(value: unknown): SiteCopy {
     nextPicture: words(item.nextPicture, defaultSiteCopy.nextPicture, 40),
     viewDetails: words(item.viewDetails, defaultSiteCopy.viewDetails, 40),
     addPicture: words(item.addPicture, defaultSiteCopy.addPicture, 40),
-    needsTitle: words(item.needsTitle, defaultSiteCopy.needsTitle, 40),
     noPictures: words(item.noPictures, defaultSiteCopy.noPictures, 80),
     loadingLabel: words(item.loadingLabel, defaultSiteCopy.loadingLabel, 40),
     notFoundTitle: words(item.notFoundTitle, defaultSiteCopy.notFoundTitle, 80),

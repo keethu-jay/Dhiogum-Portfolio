@@ -6,8 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { MasonryPhotoAlbum, type Photo } from "react-photo-album";
 import "react-photo-album/masonry.css";
-import { artworkAlt, artworkNeedsDetails, portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
-import { NeedsDetails } from "@/frontend/components/artwork-facts";
+import { artworkAlt, artworkFacts, portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
 import { LiveText } from "@/frontend/components/inline-text";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { cssPaint } from "@/frontend/components/palette";
@@ -85,15 +84,9 @@ function PositionField({ value, max, onCommit }: { value: number; max: number; o
   );
 }
 
-function savedLine(value: string | undefined) {
-  return value?.trim() ?? "";
-}
-
-/** Dark cover with the saved title, medium, and year. Starter words stay visible so hover can be checked. */
+/** Dark cover with the saved title, medium, and year. A blank value is left out. */
 function HoverCover({ photo }: { photo: AlbumPhoto }) {
-  const title = savedLine(photo.title);
-  const medium = savedLine(photo.medium);
-  const year = savedLine(photo.year);
+  const { title, medium, year } = artworkFacts(photo);
   if (!title && !medium && !year) return null;
 
   return (
@@ -320,9 +313,6 @@ export function PortfolioAlbum({
             onChange={(event) => void addFiles(event.target.files)}
           />
         ) : null}
-        {editing && pictures.some((work) => artworkNeedsDetails(work)) ? (
-          <p className="pb-4 text-center text-lg font-bold">{copy.needsTitle}: {pictures.filter((work) => artworkNeedsDetails(work)).length}</p>
-        ) : null}
         {pictures.length === 0 && !editing ? <p className="py-16 text-center text-lg text-muted">{copy.noPictures}</p> : null}
         <MasonryPhotoAlbum
           photos={photos}
@@ -423,7 +413,6 @@ export function PortfolioAlbum({
                       <LiveText as="p" text={photo.title} onCommit={(title) => saveWords(photo.id, { title })} className="block font-display text-xl font-bold" />
                       <LiveText as="p" text={photo.year} onCommit={(year) => saveWords(photo.id, { year })} className="block text-lg font-bold" />
                       <LiveText as="p" text={photo.medium} onCommit={(medium) => saveWords(photo.id, { medium })} className="block text-lg font-bold" />
-                      {artworkNeedsDetails(photo) ? <NeedsDetails work={photo} label={copy.needsTitle} /> : null}
                     </div>
                   </div>
                 </>

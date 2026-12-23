@@ -4,9 +4,10 @@
 import type { Data } from "@puckeditor/core";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { artworkNeedsDetails, type CatalogWork } from "@/backend/artwork";
+import type { CatalogWork } from "@/backend/artwork";
 import type { Components, TextBlockProps } from "@/backend/content-types";
 import type { MenuItem } from "@/backend/menu";
+import { isThesisStatementBlock } from "@/backend/pages";
 import { Hyperlink } from "@/frontend/blocks/hyperlink";
 import { TextBlock } from "@/frontend/blocks/text-block";
 import { TextBox } from "@/frontend/blocks/text-box";
@@ -79,6 +80,9 @@ export function PageCanvas({
   const slideTitle = typeof rootProps?.title === "string" && rootProps.title.length > 0 ? rootProps.title : copy.thesisTitle;
   const slideKicker = typeof rootProps?.kicker === "string" && rootProps.kicker.length > 0 ? rootProps.kicker : copy.thesisKicker;
   const blocks = data.content;
+  const thesisStatement = path === "/portfolio/thesis" ? blocks.find((item) => isThesisStatementBlock(item)) : undefined;
+  const statementProps = thesisStatement?.type === "TextBlock" ? (thesisStatement.props as TextBlockProps) : null;
+  const statementId = thesisStatement ? String(thesisStatement.props.id ?? "") : "";
 
   useEffect(() => {
     const node = frame.current;
@@ -139,9 +143,6 @@ export function PageCanvas({
             Double-click any words to edit them. Drag a text box from its bar, pull a corner to resize, and Delete removes it.
           </>
         )}
-        {works.some((work) => artworkNeedsDetails(work)) ? (
-          <span className="mt-2 block font-bold">{copy.needsTitle}: {works.filter((work) => artworkNeedsDetails(work)).length}</span>
-        ) : null}
       </p>
       <div className="overflow-hidden" style={{ width: boardWidth * zoom, height: height * zoom, margin: "16px auto 32px" }}>
         <div
@@ -167,11 +168,34 @@ export function PageCanvas({
                 title={slideTitle}
                 thumbRatio={typeof rootProps?.thumbRatio === "string" ? rootProps.thumbRatio : "4:3"}
                 captions={typeof rootProps?.captions === "string" ? rootProps.captions : "under"}
+                statement={
+                  statementProps ? (
+                    <TextBlock
+                      heading={statementProps.heading}
+                      body={statementProps.body}
+                      level={statementProps.level}
+                      headingSize={statementProps.headingSize}
+                      headingFont={statementProps.headingFont}
+                      headingColor={statementProps.headingColor}
+                      x={statementProps.x}
+                      y={statementProps.y}
+                      width={statementProps.width}
+                      height={statementProps.height}
+                      layout="thesis"
+                      editing={{
+                        onHeading: (heading) => onText(statementId, { heading }),
+                        onBody: (body) => onText(statementId, { body }),
+                        onStyle: (style) => onText(statementId, style),
+                      }}
+                    />
+                  ) : null
+                }
                 onLabel={onSlide}
               />
             ) : null}
             {showBlocks(path, blocks.length)
               ? blocks.map((item) => {
+                  if (isThesisStatementBlock(item) && path === "/portfolio/thesis") return null;
                   const id = String(item.props.id ?? "");
                   const component = editorConfig.components[item.type as keyof typeof editorConfig.components];
                   const name = component?.label ?? "Section";

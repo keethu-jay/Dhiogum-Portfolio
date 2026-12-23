@@ -16,7 +16,7 @@ import { HomeCarousel } from "@/frontend/components/home-carousel";
 import { PortfolioAlbum } from "@/frontend/components/portfolio-album";
 import { ThesisSlideshow } from "@/frontend/components/thesis-slideshow";
 import { SiteShell } from "@/frontend/components/site-shell";
-import type { PageData } from "@/backend/pages";
+import { isThesisStatementBlock, type PageData } from "@/backend/pages";
 
 /**
  * Draws one saved page inside the site header and footer.
@@ -73,6 +73,8 @@ export async function PublishedPage({ path }: { path: string }) {
   const agent = (await headers()).get("user-agent") ?? "";
   // Phone album is about 70% of a 390px screen. Desktop album is about 70% of 1440px.
   const albumWidth = /Mobile|Android|iPhone/i.test(agent) ? 280 : 980;
+  const thesisStatement = path === "/portfolio/thesis" ? data.content.find((item) => isThesisStatementBlock(item)) : undefined;
+  const pageBlocks = thesisStatement ? { ...blocks, content: blocks.content.filter((item) => item !== thesisStatement) } : blocks;
 
   return (
     <SiteCopyProvider initial={copy}>
@@ -97,9 +99,10 @@ export async function PublishedPage({ path }: { path: string }) {
           title={typeof data.root.props?.title === "string" && data.root.props.title.length > 0 ? data.root.props.title : copy.thesisTitle}
           thumbRatio={typeof data.root.props?.thumbRatio === "string" ? data.root.props.thumbRatio : "4:3"}
           captions={typeof data.root.props?.captions === "string" ? data.root.props.captions : "under"}
+          statement={thesisStatement ? <Render config={editorConfig} data={{ ...data, content: [thesisStatement] }} /> : null}
         />
       ) : null}
-      {showSavedBlocks(path, blocks) ? <Render config={editorConfig} data={blocks} /> : null}
+      {showSavedBlocks(path, pageBlocks) ? <Render config={editorConfig} data={pageBlocks} /> : null}
     </SiteShell>
     </SiteImagesProvider>
     </SiteCopyProvider>

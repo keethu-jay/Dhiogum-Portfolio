@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { artworkAlt, artworkFacts, artworkNeedsDetails, homeReel, type CatalogWork } from "@/backend/artwork";
-import { NeedsDetails } from "@/frontend/components/artwork-facts";
+import { artworkAlt, artworkFacts, homeReel, type CatalogWork } from "@/backend/artwork";
 import FlexCarousel, { type FlexCarouselHover, type FlexCarouselItem } from "@/frontend/components/flex-carousel";
 import { LiveText } from "@/frontend/components/inline-text";
 import { useSiteCopy } from "@/frontend/components/site-copy";
@@ -145,7 +144,6 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
           <LiveText text={work.title} onCommit={(title) => reel.saveCaption(work.id, { title })} className="flex-carousel__line" />
           <LiveText text={work.medium} onCommit={(medium) => reel.saveCaption(work.id, { medium })} className="flex-carousel__subtitle" />
           <LiveText text={work.year} onCommit={(year) => reel.saveCaption(work.id, { year })} className="flex-carousel__subtitle" />
-          {artworkNeedsDetails(work) ? <NeedsDetails work={work} label={copy.needsTitle} /> : null}
         </span>
       );
     }
@@ -236,11 +234,6 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
           </div>
         ) : null}
         {items.length > 0 ? <ScrollHint /> : null}
-        {editing && shown.some((work) => artworkNeedsDetails(work)) ? (
-          <p className="absolute left-3 top-3 z-20 rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-foreground">
-            {copy.needsTitle}: {shown.filter((work) => artworkNeedsDetails(work)).length}
-          </p>
-        ) : null}
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
-import { artworkFacts, artworkNeedsDetails } from "@/backend/artwork";
+import { artworkFacts } from "@/backend/artwork";
 
-/** Public caption lines. Missing or placeholder details are left out, with no empty gap. */
+/** Public caption lines. A blank value is left out, with no empty gap. */
 export function ArtworkFacts({
   work,
   titleClass = "",
@@ -20,10 +20,4 @@ export function ArtworkFacts({
       {facts.year ? <p className={lineClass}>{facts.year}</p> : null}
     </>
   );
-}
-
-/** Editor-only mark so unfinished pictures are easy to find. */
-export function NeedsDetails({ work, label }: { work: { title?: string; medium?: string; year?: string }; label: string }) {
-  if (!artworkNeedsDetails(work)) return null;
-  return <span className="rounded-full bg-accent px-2 py-0.5 text-sm font-bold text-accent-foreground">{label}</span>;
 }
