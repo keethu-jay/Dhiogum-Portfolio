@@ -233,6 +233,12 @@ h3 {
   font-weight: 600;
 }
 
+/* Edge and other Windows browsers add their own password reveal. Keep only our eye button. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
 /* Gallery pictures are absolutely positioned, so the link itself has to keep the frame height. */
 .portfolio-album .react-photo-album--photo {
   display: block;
