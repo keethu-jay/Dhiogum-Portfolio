@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { MasonryPhotoAlbum, type Photo } from "react-photo-album";
 import "react-photo-album/masonry.css";
-import { artworkAlt, artworkFacts, artworkNeedsDetails, portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
-import { ArtworkFacts, NeedsDetails } from "@/frontend/components/artwork-facts";
+import { artworkAlt, artworkNeedsDetails, portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
+import { NeedsDetails } from "@/frontend/components/artwork-facts";
 import { LiveText } from "@/frontend/components/inline-text";
 import { shrinkPicture } from "@/frontend/components/shrink-picture";
 import { cssPaint } from "@/frontend/components/palette";
@@ -82,6 +82,26 @@ function PositionField({ value, max, onCommit }: { value: number; max: number; o
         onCommit(next);
       }}
     />
+  );
+}
+
+function savedLine(value: string | undefined) {
+  return value?.trim() ?? "";
+}
+
+/** Dark cover with the saved title, medium, and year. Starter words stay visible so hover can be checked. */
+function HoverCover({ photo }: { photo: AlbumPhoto }) {
+  const title = savedLine(photo.title);
+  const medium = savedLine(photo.medium);
+  const year = savedLine(photo.year);
+  if (!title && !medium && !year) return null;
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[1] flex flex-col items-center justify-center gap-1 bg-ink/88 px-3 text-center text-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+      {title ? <p className="font-display text-xl font-bold sm:text-2xl">{title}</p> : null}
+      {medium ? <p className="text-lg font-bold">{medium}</p> : null}
+      {year ? <p className="text-lg font-bold">{year}</p> : null}
+    </div>
   );
 }
 
@@ -313,7 +333,7 @@ export function PortfolioAlbum({
           sizes={{ size: "70vw" }}
           render={{
             link: (props, { photo }) => <Link {...props} {...frameProps(props, photo)} />,
-            wrapper: (props, { photo }) => <div {...props} {...frameProps(props, photo)} />,
+            wrapper: (props, { photo }) => <div {...props} {...frameProps(props, photo)} tabIndex={editing ? 0 : undefined} />,
             image: (props, { photo }) => (
               <Image
                 src={String(props.src)}
@@ -335,81 +355,80 @@ export function PortfolioAlbum({
             ),
             extras: (_, { photo }) =>
               editing ? (
-                <div
-                  className="group/tools absolute inset-0 z-10"
-                  draggable
-                  onDragStart={(event) => {
-                    const target = event.target;
-                    if (target instanceof Element && target.closest("button, input, a")) {
-                      event.preventDefault();
-                      return;
-                    }
-                    event.dataTransfer.setData("text/plain", photo.id);
-                    event.dataTransfer.effectAllowed = "move";
-                  }}
-                  onDragOver={(event) => event.preventDefault()}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    move(event.dataTransfer.getData("text/plain"), photo.id);
-                  }}
-                >
-                  <div className="absolute right-2 top-2 z-20">
-                    <PositionField value={photo.position} max={photo.count} onCommit={(position) => place(photo.id, position)} />
-                  </div>
-                  <div className={`absolute left-2 top-2 flex items-center gap-1 rounded-full bg-ink/90 px-2 py-1 ${edit?.selectedId === photo.id ? "opacity-100" : "opacity-0 transition-opacity group-hover/tools:opacity-100"}`}>
-                    <button
-                      type="button"
-                      aria-label={`${copy.cropPicture} ${artworkAlt(photo)}`}
-                      onPointerDown={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        edit?.select(photo.id);
-                      }}
-                      className="rounded-full px-2 py-1 text-xs font-bold text-muted"
-                    >
-                      {copy.cropPicture}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${copy.deletePicture} ${artworkAlt(photo)}`}
-                      disabled={pending}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={() => void remove(photo.id)}
-                      className="rounded-full px-2 py-1 text-xs font-bold text-muted"
-                    >
-                      {copy.deletePicture}
-                    </button>
-                    <Link
-                      href={`${editHref(`/portfolio/work/${photo.id}`)}?from=${encodeURIComponent("/portfolio")}`}
-                      aria-label={`${copy.editPicture} ${artworkAlt(photo)}`}
-                      className="grid h-8 w-8 place-items-center rounded-full text-muted"
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
-                        <path
-                          d="M4 16.5V20h3.5L18 9.5 14.5 6 4 16.5zM13.8 6.7l3.5 3.5"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        />
-                      </svg>
-                    </Link>
-                  </div>
+                <>
+                  <HoverCover photo={photo} />
                   <div
-                    className="absolute inset-x-1 bottom-1 z-20 rounded bg-ink/75 px-2 py-1 text-center text-foreground"
-                    onMouseDown={(event) => event.stopPropagation()}
+                    className="group/tools absolute inset-0 z-10"
+                    draggable
+                    onDragStart={(event) => {
+                      const target = event.target;
+                      if (target instanceof Element && target.closest("button, input, a")) {
+                        event.preventDefault();
+                        return;
+                      }
+                      event.dataTransfer.setData("text/plain", photo.id);
+                      event.dataTransfer.effectAllowed = "move";
+                    }}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      move(event.dataTransfer.getData("text/plain"), photo.id);
+                    }}
                   >
-                    <LiveText as="p" text={photo.title} onCommit={(title) => saveWords(photo.id, { title })} className="block font-display text-xl font-bold" />
-                    <LiveText as="p" text={photo.year} onCommit={(year) => saveWords(photo.id, { year })} className="block text-lg font-bold" />
-                    <LiveText as="p" text={photo.medium} onCommit={(medium) => saveWords(photo.id, { medium })} className="block text-lg font-bold" />
-                    {artworkNeedsDetails(photo) ? <NeedsDetails work={photo} label={copy.needsTitle} /> : null}
+                    <div className="absolute right-2 top-2 z-20">
+                      <PositionField value={photo.position} max={photo.count} onCommit={(position) => place(photo.id, position)} />
+                    </div>
+                    <div className={`absolute left-2 top-2 flex items-center gap-1 rounded-full bg-ink/90 px-2 py-1 ${edit?.selectedId === photo.id ? "opacity-100" : "opacity-0 transition-opacity group-hover/tools:opacity-100"}`}>
+                      <button
+                        type="button"
+                        aria-label={`${copy.cropPicture} ${artworkAlt(photo)}`}
+                        onPointerDown={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          edit?.select(photo.id);
+                        }}
+                        className="rounded-full px-2 py-1 text-xs font-bold text-muted"
+                      >
+                        {copy.cropPicture}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${copy.deletePicture} ${artworkAlt(photo)}`}
+                        disabled={pending}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={() => void remove(photo.id)}
+                        className="rounded-full px-2 py-1 text-xs font-bold text-muted"
+                      >
+                        {copy.deletePicture}
+                      </button>
+                      <Link
+                        href={`${editHref(`/portfolio/work/${photo.id}`)}?from=${encodeURIComponent("/portfolio")}`}
+                        aria-label={`${copy.editPicture} ${artworkAlt(photo)}`}
+                        className="grid h-8 w-8 place-items-center rounded-full text-muted"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
+                          <path
+                            d="M4 16.5V20h3.5L18 9.5 14.5 6 4 16.5zM13.8 6.7l3.5 3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          />
+                        </svg>
+                      </Link>
+                    </div>
+                    <div
+                      className="absolute inset-x-1 bottom-1 z-20 rounded bg-ink/75 px-2 py-1 text-center text-foreground"
+                      onMouseDown={(event) => event.stopPropagation()}
+                    >
+                      <LiveText as="p" text={photo.title} onCommit={(title) => saveWords(photo.id, { title })} className="block font-display text-xl font-bold" />
+                      <LiveText as="p" text={photo.year} onCommit={(year) => saveWords(photo.id, { year })} className="block text-lg font-bold" />
+                      <LiveText as="p" text={photo.medium} onCommit={(medium) => saveWords(photo.id, { medium })} className="block text-lg font-bold" />
+                      {artworkNeedsDetails(photo) ? <NeedsDetails work={photo} label={copy.needsTitle} /> : null}
+                    </div>
                   </div>
-                </div>
+                </>
               ) : (
-                artworkFacts(photo).title || artworkFacts(photo).year || artworkFacts(photo).medium ? (
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 bg-ink/88 px-3 text-center text-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
-                  <ArtworkFacts work={photo} titleClass="font-display text-xl font-bold sm:text-2xl" lineClass="text-lg font-bold" />
-                </div>
-                ) : null
+                <HoverCover photo={photo} />
               ),
           }}
         />
