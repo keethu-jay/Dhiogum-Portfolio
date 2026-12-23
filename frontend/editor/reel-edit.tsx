@@ -156,13 +156,15 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
   }
 
   function setFocal(id: string) {
-    const next = worksRef.current.map((item) => ({ ...item, homeFocal: item.id === id }));
+    // Clicking the starred picture again clears it, so the reel opens on the first picture.
+    const starring = worksRef.current.find((item) => item.id === id)?.homeFocal !== true;
+    const next = worksRef.current.map((item) => ({ ...item, homeFocal: starring && item.id === id }));
     worksRef.current = next;
     setWorks(next);
     void fetch("/api/artwork", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ homeFocalId: id }),
+      body: JSON.stringify({ homeFocalId: starring ? id : "" }),
     }).then((response) => {
       if (!response.ok) {
         setError("Not saved yet");
@@ -232,7 +234,21 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
   );
 }
 
-function Icon({ name }: { name: "add" | "delete" | "crop" }) {
+function Icon({ name, filled }: { name: "add" | "delete" | "crop" | "star"; filled?: boolean }) {
+  if (name === "star") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
+        <path
+          d="M12 3.6l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.9 7.2 18.5l.9-5.4-3.9-3.8 5.4-.8L12 3.6z"
+          fill={filled ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
   const path =
     name === "add"
       ? "M12 5v14M5 12h14"
@@ -251,21 +267,26 @@ function Icon({ name }: { name: "add" | "delete" | "crop" }) {
 export function ReelActions({
   layout,
   pending,
+  starred,
   onAdd,
   onDelete,
   onCrop,
+  onStar,
 }: {
   layout: "icons" | "menu";
   pending: boolean;
+  starred?: boolean;
   onAdd: () => void;
   onDelete: () => void;
   onCrop?: () => void;
+  onStar?: () => void;
 }) {
   const { copy } = useSiteCopy();
   const items = [
-    { name: "add" as const, label: copy.addAPicture, run: onAdd },
-    { name: "delete" as const, label: copy.deleteThisPicture, run: onDelete },
-    ...(onCrop ? [{ name: "crop" as const, label: copy.cropThisPicture, run: onCrop }] : []),
+    { name: "add" as const, label: copy.addAPicture, run: onAdd, filled: false },
+    { name: "delete" as const, label: copy.deleteThisPicture, run: onDelete, filled: false },
+    ...(onCrop ? [{ name: "crop" as const, label: copy.cropThisPicture, run: onCrop, filled: false }] : []),
+    ...(onStar ? [{ name: "star" as const, label: copy.starThisPicture, run: onStar, filled: starred === true }] : []),
   ];
 
   if (layout === "icons") {
@@ -283,9 +304,10 @@ export function ReelActions({
               if (item.name === "crop") event.preventDefault();
               item.run();
             }}
+            aria-pressed={item.name === "star" ? item.filled : undefined}
             className="grid h-10 w-10 place-items-center rounded-full text-line hover:bg-white/10 disabled:opacity-40"
           >
-            <Icon name={item.name} />
+            <Icon name={item.name} filled={item.filled} />
           </button>
         ))}
       </div>
@@ -303,45 +325,12 @@ export function ReelActions({
           className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-base font-bold hover:bg-[#f3f3f3] disabled:opacity-40"
         >
           <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f6f1ea] text-line">
-            <Icon name={item.name} />
+            <Icon name={item.name} filled={item.filled} />
           </span>
           {item.label}
         </button>
       ))}
     </div>
-  );
-}
-
-function pictureName(work: CatalogWork) {
-  return work.title && work.title !== "title" ? work.title : work.id;
-}
-
-/** Which picture the home reel opens on. The others stay in a random order. */
-export function HomeFocal() {
-  const reel = useReelEdit();
-  if (!reel || reel.works.length === 0) return null;
-  const marked = reel.works.find((item) => item.homeFocal)?.id;
-  const current = marked ?? (reel.works.some((item) => item.id === "two-figures") ? "two-figures" : reel.works[0]?.id ?? "");
-
-  return (
-    <label className="flex flex-col gap-2 border-b border-[#d7d0c8] pb-4 text-sm font-bold">
-      Center picture
-      <select
-        value={current}
-        aria-label="Center picture"
-        className="rounded-full border border-[#d7d7d7] bg-white px-3 py-2 font-normal"
-        onChange={(event) => reel.setFocal(event.target.value)}
-      >
-        {reel.works.map((work) => (
-          <option key={work.id} value={work.id}>
-            {pictureName(work)}
-          </option>
-        ))}
-      </select>
-      <p className="font-normal" style={{ color: "#5c534c" }}>
-        The home reel opens on this picture. The others are in a random order.
-      </p>
-    </label>
   );
 }
 
@@ -421,6 +410,18 @@ export function ReelSideMenu() {
         />
       </label>
       <ReplacePicture id={picture.id} onReplaced={() => window.location.reload()} />
+      <button
+        type="button"
+        disabled={reel.pending}
+        aria-pressed={picture.homeFocal === true}
+        onClick={() => reel.setFocal(picture.id)}
+        className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-base font-bold hover:bg-[#f3f3f3] disabled:opacity-40"
+      >
+        <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f6f1ea] text-line">
+          <Icon name="star" filled={picture.homeFocal === true} />
+        </span>
+        {copy.starThisPicture}
+      </button>
       <button
         type="button"
         disabled={reel.pending}

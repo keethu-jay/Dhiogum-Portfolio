@@ -15,7 +15,7 @@ import { editorConfig } from "@/frontend/editor/config";
 import { MenuEditor } from "@/frontend/editor/menu-editor";
 import { PageCanvas } from "@/frontend/editor/page-canvas";
 import { PageLookField } from "@/frontend/editor/page-look-field";
-import { HomeFocal, ReelEditProvider, ReelSideMenu } from "@/frontend/editor/reel-edit";
+import { ReelEditProvider, ReelSideMenu } from "@/frontend/editor/reel-edit";
 import { useStayInEditor } from "@/frontend/editor/stay-in-editor";
 import { SiteCopyProvider } from "@/frontend/components/site-copy";
 import { editHref } from "@/frontend/editor/edit-href";
@@ -494,7 +494,6 @@ export function Editor({
             {canvas}
             {side(
               <>
-                <HomeFocal />
                 <ReelSideMenu />
               </>,
             )}

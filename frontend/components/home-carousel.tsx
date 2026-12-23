@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { artworkAlt, artworkFacts, homeReel, type CatalogWork } from "@/backend/artwork";
+import { artworkAlt, artworkFacts, homeReel, portfolioOrder, type CatalogWork } from "@/backend/artwork";
 import FlexCarousel, { type FlexCarouselHover, type FlexCarouselItem } from "@/frontend/components/flex-carousel";
 import { LiveText } from "@/frontend/components/inline-text";
 import { useSiteCopy } from "@/frontend/components/site-copy";
@@ -81,7 +81,7 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
   }, []);
 
   const source = editing && reel ? reel.works : works ?? fetched;
-  const focalId = source.find((item) => item.homeFocal)?.id ?? "two-figures";
+  const focalId = source.find((item) => item.homeFocal)?.id ?? portfolioOrder(source)[0]?.id ?? "";
   const sourceKey = source.map((item) => `${item.id}\t${item.title}\t${item.year}\t${item.medium}\t${item.src}`).join("|");
   const [shown, setShown] = useState<CatalogWork[]>([]);
   const [shownKey, setShownKey] = useState("");
@@ -227,9 +227,11 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
             <ReelActions
               layout="icons"
               pending={reel.pending}
+              starred={hovered.homeFocal === true}
               onAdd={reel.pickFiles}
               onDelete={() => void reel.remove(hovered.id)}
               onCrop={() => reel.select(hovered.id)}
+              onStar={() => reel.setFocal(hovered.id)}
             />
           </div>
         ) : null}

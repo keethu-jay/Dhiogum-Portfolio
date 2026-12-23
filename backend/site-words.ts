@@ -102,6 +102,7 @@ export type SiteCopy = {
   addAPicture: string;
   deleteThisPicture: string;
   cropThisPicture: string;
+  starThisPicture: string;
   sendAgain: string;
   notSavedYet: string;
   retryLabel: string;
@@ -182,6 +183,7 @@ export const defaultSiteCopy: SiteCopy = {
   addAPicture: "Add a picture",
   deleteThisPicture: "Delete this picture",
   cropThisPicture: "Crop this picture",
+  starThisPicture: "Star this picture",
   sendAgain: "Send again",
   notSavedYet: "Not saved yet",
   retryLabel: "Retry",
@@ -304,6 +306,7 @@ export function readCopy(value: unknown): SiteCopy {
     addAPicture: words(item.addAPicture, defaultSiteCopy.addAPicture, 40),
     deleteThisPicture: words(item.deleteThisPicture, defaultSiteCopy.deleteThisPicture, 40),
     cropThisPicture: words(item.cropThisPicture, defaultSiteCopy.cropThisPicture, 40),
+    starThisPicture: words(item.starThisPicture, defaultSiteCopy.starThisPicture, 40),
     sendAgain: words(item.sendAgain, defaultSiteCopy.sendAgain, 40),
     notSavedYet: words(item.notSavedYet, defaultSiteCopy.notSavedYet, 40),
     retryLabel: words(item.retryLabel, defaultSiteCopy.retryLabel, 40),

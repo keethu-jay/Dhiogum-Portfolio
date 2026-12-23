@@ -251,12 +251,13 @@ export async function PATCH(request: Request) {
   }
 
   if (typeof body.homeFocalId === "string") {
-    if (!works.some((item) => item.id === body.homeFocalId)) {
+    // An empty id clears the star so the reel opens on the first picture.
+    if (body.homeFocalId !== "" && !works.some((item) => item.id === body.homeFocalId)) {
       return NextResponse.json({ error: "That picture is not on the site." }, { status: 404 });
     }
     const next = works.map((item) => ({
       ...item,
-      homeFocal: item.id === body.homeFocalId,
+      homeFocal: body.homeFocalId !== "" && item.id === body.homeFocalId,
     }));
     const stored = await saveCatalog(next);
     if (stored) return NextResponse.json({ error: stored }, { status: 500 });

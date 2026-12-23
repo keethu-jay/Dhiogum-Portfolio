@@ -169,7 +169,7 @@ function shuffle<T>(items: T[], random: () => number) {
 export function homeReel(works: CatalogWork[], random: () => number = Math.random) {
   const ordered = portfolioOrder(works);
   const marked = ordered.find((item) => item.homeFocal);
-  const focal = marked ?? ordered.find((item) => item.id === "two-figures") ?? ordered[0];
+  const focal = marked ?? ordered[0];
   if (!focal) return ordered;
   return [focal, ...shuffle(ordered.filter((item) => item.id !== focal.id), random)];
 }
