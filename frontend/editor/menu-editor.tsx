@@ -159,7 +159,7 @@ export function MenuEditor({
                   ↓
                 </button>
                 {builtInPaths.has(item.path) ? null : (
-                  <button type="button" className={chip} disabled={pending} onClick={() => void remove(item.path)} aria-label={`Remove ${item.label}`}>
+                  <button type="button" className="editor-danger rounded-full px-3 py-1 disabled:opacity-40" disabled={pending} onClick={() => void remove(item.path)} aria-label={`Remove ${item.label}`}>
                     ✕
                   </button>
                 )}
@@ -199,7 +199,7 @@ export function MenuEditor({
           placeholder="New page name"
           className="min-w-0 flex-1 rounded-full border border-[#d7d7d7] px-3 py-1 text-sm"
         />
-        <button type="submit" disabled={pending || label.trim().length === 0} className={`${chip} text-sm font-bold`}>
+        <button type="submit" disabled={pending || label.trim().length === 0} className="editor-ok rounded-full px-3 py-1 text-sm font-bold disabled:opacity-40">
           Add
         </button>
       </form>

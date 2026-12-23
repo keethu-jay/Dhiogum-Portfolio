@@ -17,6 +17,11 @@
   --ink: #250D00;
   --white: #FFFFFF;
   --black: #000000;
+  /* Header and thesis title rules share the pale heading color. */
+  --rule: var(--foreground);
+  /* Editor chrome only. White labels on these fills pass 4.5:1. */
+  --editor-ok: #146c36;
+  --editor-danger: #9f1d1d;
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
@@ -156,6 +161,16 @@ a {
 
 .header-vases {
   filter: drop-shadow(0.5px 0 0 var(--foreground)) drop-shadow(-0.5px 0 0 var(--foreground)) drop-shadow(0 0.5px 0 var(--foreground)) drop-shadow(0 -0.5px 0 var(--foreground));
+}
+
+.editor-ok {
+  background: var(--editor-ok);
+  color: var(--white);
+}
+
+.editor-danger {
+  background: var(--editor-danger);
+  color: var(--white);
 }
 
 .bg-accent:hover,

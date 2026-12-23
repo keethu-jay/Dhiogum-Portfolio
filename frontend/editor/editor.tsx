@@ -334,8 +334,7 @@ export function Editor({
         <button
           key={type}
           type="button"
-          className="rounded-full px-4 py-2.5 text-base font-bold text-ink"
-          style={{ background: "var(--line)" }}
+          className="editor-ok rounded-full px-4 py-2.5 text-base font-bold"
           onClick={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
             addSection(type, { top: box.top, left: Math.max(16, box.left - 280) });
@@ -390,7 +389,7 @@ export function Editor({
               type="button"
               aria-label="Add a page"
               aria-expanded={pagesOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#181818] text-xl leading-none text-white"
+              className="editor-ok flex h-9 w-9 items-center justify-center rounded-full text-xl leading-none"
               onClick={() => {
                 setSettingsOpen(false);
                 setPop(null);

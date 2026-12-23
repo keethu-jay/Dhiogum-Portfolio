@@ -235,13 +235,13 @@ export function ThesisSlideshow({
         )}
       </div>
       <div className="mt-8 flex items-center gap-4 px-4 sm:mt-10 sm:gap-6 sm:px-8">
-        <span className="h-[3px] flex-1 bg-muted" />
+        <span className="h-[3px] flex-1 bg-[var(--rule)]" />
         {editing && onLabel ? (
           <LiveText as="h1" text={title} onCommit={(value) => onLabel({ title: value })} className="shrink-0 text-center font-display text-3xl font-bold sm:text-5xl" />
         ) : (
           <h1 className="shrink-0 text-center font-display text-3xl font-bold sm:text-5xl">{title}</h1>
         )}
-        <span className="h-[3px] flex-1 bg-muted" />
+        <span className="h-[3px] flex-1 bg-[var(--rule)]" />
       </div>
       {statement ? <div className="mx-auto w-full max-w-3xl px-4">{statement}</div> : null}
       {list.length === 0 && !editing ? <p className="px-4 pt-10 text-center text-lg text-muted">{copy.noPictures}</p> : null}
@@ -253,7 +253,7 @@ export function ThesisSlideshow({
               type="button"
               onClick={() => input.current?.click()}
               disabled={pending}
-              className="border-[3px] border-muted px-4 py-2 font-display text-lg font-bold"
+              className="editor-ok rounded-full px-4 py-2 font-display text-lg font-bold"
             >
               {copy.addPicture}
             </button>
@@ -326,7 +326,7 @@ export function ThesisSlideshow({
             onClick={() => input.current?.click()}
             disabled={pending}
             aria-label={copy.addPicture}
-            className="grid h-14 w-14 place-items-center rounded-full bg-muted text-3xl font-bold leading-none text-ink disabled:opacity-60"
+            className="editor-ok grid h-14 w-14 place-items-center rounded-full text-3xl font-bold leading-none disabled:opacity-60"
           >
             +
           </button>

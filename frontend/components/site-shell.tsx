@@ -78,12 +78,12 @@ export function SiteShell({
           .reel-scroll-hint-left, .reel-scroll-hint-right { animation: none; }
         }
       `}</style>
-      <header className="relative z-50 border-b-[3px] border-line bg-background">
+      <header className="relative z-50 border-b-[3px] border-[color:var(--rule)] bg-background">
         <div className="flex items-center justify-between gap-8 px-5 py-4 sm:gap-16 sm:px-10 sm:py-6">
           {board && !onEditLook ? (
             <span className={nameClass}>
               <SiteWords field="name" />
-              <SitePicture imageKey="header-vases" editing={board} className="header-vases h-8 w-auto sm:h-11" />
+              <SitePicture imageKey="header-vases" editing={board} wrapClass="w-fit items-start" className="header-vases h-8 w-auto object-contain sm:h-11" />
             </span>
           ) : onEditLook ? (
             <button
@@ -97,12 +97,12 @@ export function SiteShell({
               }}
             >
               <SiteWords field="name" />
-              <SitePicture imageKey="header-vases" editing={board} className="header-vases h-8 w-auto sm:h-11" />
+              <SitePicture imageKey="header-vases" editing={board} wrapClass="w-fit items-start" className="header-vases h-8 w-auto object-contain sm:h-11" />
             </button>
           ) : (
             <Link href="/" className={nameClass}>
               <SiteWords field="name" />
-              <SitePicture imageKey="header-vases" editing={board} className="header-vases h-8 w-auto sm:h-11" />
+              <SitePicture imageKey="header-vases" editing={board} wrapClass="w-fit items-start" className="header-vases h-8 w-auto object-contain sm:h-11" />
             </Link>
           )}
           <SiteMenu path={path} menu={menu} hrefFor={onEditLook || board ? editHref : undefined} onRename={onRename} board={board} />

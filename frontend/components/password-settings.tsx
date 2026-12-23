@@ -67,7 +67,7 @@ export function PasswordSettings() {
         <button
           type="submit"
           disabled={pending}
-          className="site-button mt-6 rounded-full bg-accent px-5 py-3 font-display text-lg font-bold text-accent-foreground disabled:opacity-60"
+          className="editor-ok mt-6 rounded-full px-5 py-3 font-display text-lg font-bold disabled:opacity-60"
         >
           {pending ? "Saving…" : "Save password"}
         </button>

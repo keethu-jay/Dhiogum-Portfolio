@@ -86,7 +86,7 @@ export function SettingsScreen({
 
   return (
     <main className="min-h-svh bg-background text-foreground">
-      <header className="flex items-center justify-between gap-4 border-b-[3px] border-line px-5 py-4">
+      <header className="flex items-center justify-between gap-4 border-b-[3px] border-[color:var(--rule)] px-5 py-4">
         <span className="flex items-center gap-4">
           <Link href={editHref("/")} className="font-display text-lg font-bold underline">
             Back to the editor
@@ -120,7 +120,7 @@ export function SettingsScreen({
       <section className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-10">
         <p className="text-sm">
           <span className="font-bold">Email </span>
-          <span style={mailOk === false ? { color: "#ffb4a8" } : undefined}>{mailCheck}</span>
+          <span className={mailOk === false ? "editor-danger rounded px-2 py-0.5" : undefined}>{mailCheck}</span>
         </p>
         {storage ? (
           <p className="text-sm">
@@ -208,7 +208,7 @@ export function SettingsScreen({
                   {item.files.length > 0 ? <p className="mt-2 text-sm">Pictures: {item.files.join(", ")}</p> : null}
                   <button
                     type="button"
-                    className="mt-3 underline"
+                    className="editor-danger mt-3 rounded-full px-3 py-1.5 text-sm font-bold"
                     onClick={() => {
                       if (!window.confirm("Delete this message? This cannot be undone.")) return;
                       void fetch("/api/inquiries", {

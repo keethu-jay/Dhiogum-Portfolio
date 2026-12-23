@@ -387,7 +387,7 @@ export function PortfolioAlbum({
                         disabled={pending}
                         onPointerDown={(event) => event.stopPropagation()}
                         onClick={() => void remove(photo.id)}
-                        className="rounded-full px-2 py-1 text-xs font-bold text-muted"
+                        className="editor-danger rounded-full px-2 py-1 text-xs font-bold"
                       >
                         {copy.deletePicture}
                       </button>
@@ -428,7 +428,7 @@ export function PortfolioAlbum({
               onClick={() => input.current?.click()}
               disabled={pending}
               aria-label={copy.addPicture}
-              className="grid h-14 w-14 place-items-center rounded-full bg-muted text-3xl font-bold leading-none text-ink disabled:opacity-60"
+              className="editor-ok grid h-14 w-14 place-items-center rounded-full text-3xl font-bold leading-none disabled:opacity-60"
             >
               +
             </button>

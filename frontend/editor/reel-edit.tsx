@@ -305,7 +305,7 @@ export function ReelActions({
               item.run();
             }}
             aria-pressed={item.name === "star" ? item.filled : undefined}
-            className="grid h-10 w-10 place-items-center rounded-full text-line hover:bg-white/10 disabled:opacity-40"
+            className={`grid h-10 w-10 place-items-center rounded-full disabled:opacity-40 ${item.name === "add" ? "editor-ok" : item.name === "delete" ? "editor-danger" : "text-line hover:bg-white/10"}`}
           >
             <Icon name={item.name} filled={item.filled} />
           </button>
@@ -322,9 +322,9 @@ export function ReelActions({
           type="button"
           disabled={pending}
           onClick={item.run}
-          className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-base font-bold hover:bg-[#f3f3f3] disabled:opacity-40"
+          className={`flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-base font-bold disabled:opacity-40 ${item.name === "add" ? "editor-ok" : item.name === "delete" ? "editor-danger" : "hover:bg-[#f3f3f3]"}`}
         >
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f6f1ea] text-line">
+          <span className={`grid h-10 w-10 place-items-center rounded-full ${item.name === "add" || item.name === "delete" ? "bg-white/15" : "bg-[#f6f1ea] text-line"}`}>
             <Icon name={item.name} filled={item.filled} />
           </span>
           {item.label}
@@ -426,9 +426,9 @@ export function ReelSideMenu() {
         type="button"
         disabled={reel.pending}
         onClick={() => void reel.remove(picture.id)}
-        className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-base font-bold hover:bg-[#f3f3f3] disabled:opacity-40"
+        className="editor-danger flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-base font-bold disabled:opacity-40"
       >
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f6f1ea] text-line">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-white/15">
           <Icon name="delete" />
         </span>
         Delete this picture

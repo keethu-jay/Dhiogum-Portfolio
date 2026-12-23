@@ -307,7 +307,7 @@ export function ContactCard({ className = "", page }: { className?: string; page
   return (
     <div className={`flex w-fit max-w-full flex-col items-start ${className}`}>
       {card}
-      <button type="button" className="mt-1 px-0 py-0.5 text-xs font-bold text-[#5c534c]" onClick={addLine}>
+      <button type="button" className="editor-ok mt-1 rounded-full px-2 py-0.5 text-xs font-bold" onClick={addLine}>
         Add a line
       </button>
       {editingLine
@@ -360,8 +360,7 @@ export function ContactCard({ className = "", page }: { className?: string; page
               </label>
               <button
                 type="button"
-                className="rounded-full px-3 py-1.5 text-sm font-bold text-white"
-                style={{ background: "#b42318" }}
+                className="editor-danger rounded-full px-3 py-1.5 text-sm font-bold"
                 onClick={() => {
                   write(copy.contactLines.filter((item) => item.id !== editingLine.id));
                   setEditingId(null);

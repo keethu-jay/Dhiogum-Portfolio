@@ -133,7 +133,7 @@ export function EditPopup({
       {block && blockId ? (
         <button
           type="button"
-          className="rounded-full border border-[#d7d7d7] px-3 py-2 text-sm font-bold"
+          className="editor-danger rounded-full px-3 py-2 text-sm font-bold"
           onClick={() => onRemove(blockId)}
         >
           Remove this section

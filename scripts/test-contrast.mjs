@@ -39,6 +39,9 @@ const accent = token("accent");
 const accentForeground = token("accent-foreground");
 const panel = token("panel");
 const hover = token("accent-hover");
+const editorOk = token("editor-ok");
+const editorDanger = token("editor-danger");
+const white = token("white");
 
 const pairs = [
   ["text on page", foreground, background],
@@ -48,6 +51,8 @@ const pairs = [
   ["links on panel", line, panel],
   ["button text", accentForeground, accent],
   ["button hover text", accentForeground, hover],
+  ["editor ok text", white, editorOk],
+  ["editor danger text", white, editorDanger],
 ];
 
 let failed = false;

@@ -340,7 +340,7 @@ function ThesisPictureMenu() {
       <ReplacePicture id={picture.id} onReplaced={(works) => edit.note(works)} />
       <button
         type="button"
-        className="rounded-full border border-[#d7d7d7] px-3 py-2 text-sm font-bold"
+        className="editor-danger rounded-full px-3 py-2 text-sm font-bold"
         onClick={() => {
           if (!window.confirm("Remove this picture?")) return;
           void fetch("/api/artwork", {
@@ -505,7 +505,7 @@ export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
       <ReplacePicture id={picture.id} onReplaced={(works) => edit.note(works)} />
       <button
         type="button"
-        className="rounded-full border border-[#d7d7d7] px-3 py-2 text-sm font-bold"
+        className="editor-danger rounded-full px-3 py-2 text-sm font-bold"
         onClick={() => {
           if (!window.confirm("Remove this picture?")) return;
           void fetch("/api/artwork", {
