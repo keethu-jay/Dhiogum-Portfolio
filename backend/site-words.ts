@@ -28,6 +28,20 @@ export type ContactBox = {
   height: number;
 };
 
+export type ContactPage = "about" | "inquiries";
+
+export type ContactLook = {
+  box: ContactBox | null;
+  background: string | null;
+};
+
+export type ContactLooks = Record<ContactPage, ContactLook>;
+
+export const defaultContactLooks: ContactLooks = {
+  about: { box: null, background: null },
+  inquiries: { box: null, background: null },
+};
+
 export type SiteCopy = {
   name: string;
   menuLabel: string;
@@ -36,6 +50,7 @@ export type SiteCopy = {
   instagram: string;
   contactLines: ContactLine[];
   contactBox: ContactBox | null;
+  contactLooks: ContactLooks;
   inquiryName: string;
   inquiryEmail: string;
   inquiryMessage: string;
@@ -116,6 +131,7 @@ export const defaultSiteCopy: SiteCopy = {
   instagram: defaultInstagram,
   contactLines: linesFrom(defaultEmail, defaultInstagram),
   contactBox: null,
+  contactLooks: defaultContactLooks,
   inquiryName: "Name",
   inquiryEmail: "Email",
   inquiryMessage: "Message",
@@ -208,6 +224,24 @@ function readBox(value: unknown): ContactBox | null {
   };
 }
 
+function readLook(value: unknown): ContactLook {
+  if (!value || typeof value !== "object") return { box: null, background: null };
+  const look = value as Partial<ContactLook>;
+  const background = typeof look.background === "string" ? look.background.trim().slice(0, 40) : "";
+  return {
+    box: readBox(look.box),
+    background: background.length > 0 ? background : null,
+  };
+}
+
+function readLooks(value: unknown): ContactLooks {
+  const item = value && typeof value === "object" ? (value as Partial<ContactLooks>) : {};
+  return {
+    about: readLook(item.about),
+    inquiries: readLook(item.inquiries),
+  };
+}
+
 export function readCopy(value: unknown): SiteCopy {
   const item = value && typeof value === "object" ? (value as Partial<SiteCopy>) : {};
   const email = words(item.email, defaultSiteCopy.email, 120);
@@ -220,6 +254,7 @@ export function readCopy(value: unknown): SiteCopy {
     instagram,
     contactLines: readLines(item.contactLines, email, instagram),
     contactBox: readBox(item.contactBox),
+    contactLooks: readLooks(item.contactLooks),
     inquiryName: words(item.inquiryName, defaultSiteCopy.inquiryName, 40),
     inquiryEmail: words(item.inquiryEmail, defaultSiteCopy.inquiryEmail, 40),
     inquiryMessage: words(item.inquiryMessage, defaultSiteCopy.inquiryMessage, 40),

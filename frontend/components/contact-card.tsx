@@ -2,8 +2,9 @@
 
 /** Contact lines on About and Inquiries. The editor can add, edit, and reorder them. */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { contactIconOf, type ContactBox, type ContactIcon, type ContactLine } from "@/backend/site-words";
+import { contactIconOf, type ContactBox, type ContactIcon, type ContactLine, type ContactPage } from "@/backend/site-words";
 import { LiveText } from "@/frontend/components/inline-text";
+import { cssPaint, isPaint } from "@/frontend/components/palette";
 import { SiteWords, useSiteCopy } from "@/frontend/components/site-copy";
 import { safeHref } from "@/frontend/blocks/rich-text";
 
@@ -82,11 +83,13 @@ function knownFields(lines: ContactLine[]) {
 }
 
 /** Email, Instagram, and any other contact line. The same card is on About and Inquiries. */
-export function ContactCard({ className = "", fit = false }: { className?: string; fit?: boolean }) {
+export function ContactCard({ className = "", page }: { className?: string; page: ContactPage }) {
   const { copy, save } = useSiteCopy();
   const ref = useRef<HTMLElement>(null);
   const [selected, setSelected] = useState(false);
-  const box = copy.contactBox;
+  const look = copy.contactLooks[page];
+  const box = look.box;
+  const fill = look.background && isPaint(look.background) ? cssPaint(look.background) : undefined;
 
   useEffect(() => {
     if (!save) return;
@@ -138,7 +141,12 @@ export function ContactCard({ className = "", fit = false }: { className?: strin
     function onUp() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      commit({ contactBox: next });
+      commit({
+        contactLooks: {
+          ...copy.contactLooks,
+          [page]: { ...look, box: next },
+        },
+      });
     }
 
     window.addEventListener("pointermove", onMove);
@@ -149,19 +157,14 @@ export function ContactCard({ className = "", fit = false }: { className?: strin
     <aside
       ref={ref}
       data-contact-card=""
-      className={`relative flex w-full flex-col border-[3px] border-ink bg-line p-4 text-ink ${className}`}
-      style={
-        box && !fit
-          ? {
-              width: `min(100%, ${box.width}px)`,
-              height: box.height,
-              maxWidth: "100%",
-              outline: selected ? "2px solid var(--foreground)" : undefined,
-            }
-          : selected
-            ? { outline: "2px solid var(--foreground)" }
-            : undefined
-      }
+      className={`relative flex w-fit max-w-full flex-col border-[3px] border-ink bg-line p-4 text-ink ${className}`}
+      style={{
+        // Saved width may grow the card, but never below the lines and never with a leftover empty height.
+        width: box ? `min(100%, max(${box.width}px, max-content))` : undefined,
+        height: "auto",
+        background: fill,
+        outline: selected ? "2px solid var(--foreground)" : undefined,
+      }}
       onPointerDown={
         save
           ? (event) => {
@@ -179,7 +182,7 @@ export function ContactCard({ className = "", fit = false }: { className?: strin
           </button>
         </div>
       ) : null}
-      <div className={box && !fit ? "min-h-0 flex-1 overflow-auto" : ""}>
+      <div>
         <SiteWords as="p" field="contactTitle" className="font-display text-lg font-bold leading-none sm:text-xl" />
         <ul className="mt-3 flex flex-col gap-3">
           {copy.contactLines.map((line) => {

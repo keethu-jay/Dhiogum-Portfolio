@@ -141,7 +141,7 @@ export function TextBlock({
           <div className="min-w-0 flex-1">
             {first !== undefined && first.length > 0 ? words(first, 0, "!mt-0") : editing ? words(first ?? "", 0, "!mt-0") : null}
           </div>
-          <ContactCard fit className="w-full shrink-0 self-start lg:w-auto" />
+          <ContactCard page="about" className="w-full shrink-0 self-start lg:w-auto" />
         </div>
       ) : null}
       {(about ? rest : paragraphs).map((paragraph, index) => (

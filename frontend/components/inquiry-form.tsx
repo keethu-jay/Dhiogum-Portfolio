@@ -103,7 +103,7 @@ export function InquiryForm({
           onCommit={editing ? (value) => editing({ body: value }) : undefined}
           className="mt-4 block max-w-md whitespace-pre-wrap text-lg leading-8 text-muted sm:text-xl sm:leading-9"
         />
-        <ContactCard className="mt-6 max-w-sm" />
+        <ContactCard page="inquiries" className="mt-6 w-full max-w-full self-start sm:w-auto" />
       </div>
       <form
         onSubmit={onSubmit}

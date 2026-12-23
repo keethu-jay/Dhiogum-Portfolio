@@ -5,11 +5,11 @@ import { defaultSiteCopy, readCopy, type SiteCopy } from "@/backend/site-words";
 function copyFromRows(rows: { key: string; value: string }[]): SiteCopy {
   const raw: Record<string, unknown> = {};
   for (const row of rows) {
-    if (row.key === "contactLines" || row.key === "contactBox") {
+    if (row.key === "contactLines" || row.key === "contactBox" || row.key === "contactLooks") {
       try {
         raw[row.key] = JSON.parse(row.value);
       } catch {
-        raw[row.key] = row.key === "contactLines" ? [] : null;
+        raw[row.key] = row.key === "contactLines" ? [] : row.key === "contactLooks" ? {} : null;
       }
     } else {
       raw[row.key] = row.value;
