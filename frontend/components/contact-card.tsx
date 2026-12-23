@@ -2,19 +2,67 @@
 
 /** Contact lines on About and Inquiries. The editor can add, edit, and reorder them. */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { ContactBox, ContactLine } from "@/backend/site-words";
+import { contactIconOf, type ContactBox, type ContactIcon, type ContactLine } from "@/backend/site-words";
 import { LiveText } from "@/frontend/components/inline-text";
 import { SiteWords, useSiteCopy } from "@/frontend/components/site-copy";
 import { safeHref } from "@/frontend/blocks/rich-text";
 
+const iconClass = "h-5 w-5 shrink-0";
+
 function InstagramIcon() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 shrink-0">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={iconClass}>
       <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="2" />
       <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
       <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
     </svg>
   );
+}
+
+function MailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={iconClass}>
+      <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={iconClass}>
+      <path
+        d="M7 3h3l1.5 4-2 1.5a12 12 0 0 0 6 6L17 13l4 1.5V18a2 2 0 0 1-2 2A16 16 0 0 1 5 6a2 2 0 0 1 2-3z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function LinkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={iconClass}>
+      <path d="M10 13a5 5 0 0 0 7.07 0l1.41-1.41a5 5 0 0 0-7.07-7.07L10 5.93" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M14 11a5 5 0 0 0-7.07 0L5.5 12.41a5 5 0 0 0 7.07 7.07L14 18.07" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ContactIconMark({ icon }: { icon: ContactIcon }) {
+  if (icon === "mail") return <MailIcon />;
+  if (icon === "instagram") return <InstagramIcon />;
+  if (icon === "phone") return <PhoneIcon />;
+  if (icon === "link") return <LinkIcon />;
+  return null;
+}
+
+/** Email stays plain text. Instagram and other link lines keep their address. */
+function lineHref(line: ContactLine) {
+  if (contactIconOf(line) === "mail" || line.id === "email") return null;
+  return safeHref(line.href);
 }
 
 function knownFields(lines: ContactLine[]) {
@@ -61,7 +109,7 @@ export function ContactCard({ className = "", fit = false }: { className?: strin
 
   function addLine() {
     const id = crypto.randomUUID().slice(0, 8);
-    write([...copy.contactLines, { id, text: "New contact", href: "https://" }]);
+    write([...copy.contactLines, { id, text: "New contact", href: "https://", icon: "link" }]);
     setSelected(true);
   }
 
@@ -135,13 +183,20 @@ export function ContactCard({ className = "", fit = false }: { className?: strin
         <SiteWords as="p" field="contactTitle" className="font-display text-lg font-bold leading-none sm:text-xl" />
         <ul className="mt-3 flex flex-col gap-3">
           {copy.contactLines.map((line) => {
-            const href = safeHref(line.href);
-            const instagram = /instagram\.com/i.test(line.href);
+            const href = lineHref(line);
+            const icon = contactIconOf(line);
             const textClass = "text-base font-bold leading-5";
+            const rowClass = "inline-flex items-center gap-2 no-underline";
             const body = save ? (
               <LiveText as="span" text={line.text} onCommit={(text) => changeLine(line.id, { text })} className={textClass} />
             ) : (
               <span className={textClass}>{line.text}</span>
+            );
+            const lineBody = (
+              <>
+                <ContactIconMark icon={icon} />
+                {body}
+              </>
             );
 
             return (
@@ -149,10 +204,7 @@ export function ContactCard({ className = "", fit = false }: { className?: strin
                 {save ? (
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
-                      <div className={instagram ? "inline-flex items-center gap-2" : "block break-all underline"}>
-                        {instagram ? <InstagramIcon /> : null}
-                        {body}
-                      </div>
+                      <div className={rowClass}>{lineBody}</div>
                       <input
                         value={line.href}
                         aria-label={`Link for ${line.text || "contact"}`}
@@ -175,13 +227,12 @@ export function ContactCard({ className = "", fit = false }: { className?: strin
                     href={href}
                     target={href.startsWith("http") ? "_blank" : undefined}
                     rel={href.startsWith("http") ? "noreferrer" : undefined}
-                    className={instagram ? "inline-flex items-center gap-2" : "block break-all underline"}
+                    className={rowClass}
                   >
-                    {instagram ? <InstagramIcon /> : null}
-                    {body}
+                    {lineBody}
                   </a>
                 ) : (
-                  <p className={instagram ? "inline-flex items-center gap-2" : "block break-all"}>{body}</p>
+                  <p className={rowClass}>{lineBody}</p>
                 )}
               </li>
             );

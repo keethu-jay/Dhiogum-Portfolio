@@ -1,10 +1,27 @@
 /** Words that repeat on every page. This file has no secrets and can load in the browser. */
 
+export const contactIcons = ["mail", "instagram", "phone", "link", "none"] as const;
+export type ContactIcon = (typeof contactIcons)[number];
+
 export type ContactLine = {
   id: string;
   text: string;
   href: string;
+  icon: ContactIcon;
 };
+
+/** Saved icon, or a guess from the line id and address when an older row has none. */
+export function contactIconOf(line: { id?: string; href?: string; icon?: unknown }): ContactIcon {
+  if (typeof line.icon === "string" && (contactIcons as readonly string[]).includes(line.icon)) {
+    return line.icon as ContactIcon;
+  }
+  const href = typeof line.href === "string" ? line.href : "";
+  if (line.id === "email" || /^mailto:/i.test(href)) return "mail";
+  if (line.id === "instagram" || /instagram\.com/i.test(href)) return "instagram";
+  if (/^tel:/i.test(href)) return "phone";
+  if (href.trim()) return "link";
+  return "none";
+}
 
 export type ContactBox = {
   width: number;
@@ -86,8 +103,8 @@ const defaultInstagram = "dhiogum_arts";
 
 function linesFrom(email: string, instagram: string): ContactLine[] {
   return [
-    { id: "email", text: email, href: `mailto:${email}` },
-    { id: "instagram", text: instagram, href: `https://www.instagram.com/${instagram}` },
+    { id: "email", text: email, href: `mailto:${email}`, icon: "mail" },
+    { id: "instagram", text: instagram, href: `https://www.instagram.com/${instagram}`, icon: "instagram" },
   ];
 }
 
@@ -173,7 +190,7 @@ function readLines(value: unknown, email: string, instagram: string): ContactLin
     if (!id) continue;
     const text = typeof row.text === "string" ? row.text.replace(/\s+/g, " ").trim().slice(0, 160) : "";
     const href = typeof row.href === "string" ? row.href.trim().slice(0, 300) : "";
-    lines.push({ id, text, href });
+    lines.push({ id, text, href, icon: contactIconOf({ id, href, icon: row.icon }) });
     if (lines.length >= 12) break;
   }
   return lines.length > 0 ? lines : linesFrom(email, instagram);
