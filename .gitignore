@@ -43,6 +43,9 @@ CLAUDE.md
 Editor_Fixes*.md
 saved-colors-backup*.json
 
+# original full-size pictures, kept outside the project
+old web files/
+
 # vercel
 .vercel
 

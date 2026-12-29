@@ -39,7 +39,7 @@ export const portfolioWorks: SizedArtwork[] = [
   work("/artwork/elephant.jpg", 1600, 2133),
 ];
 
-/** The six pictures in old web files/Thesis Images, in folder order. */
+/** The six thesis pictures, in the order they were first shown. */
 export const thesisWorks: SizedArtwork[] = [
   work("/artwork/table.jpg", 1600, 1264),
   work("/artwork/street.jpg", 1600, 2063),
