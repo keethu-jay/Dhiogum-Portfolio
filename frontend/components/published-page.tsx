@@ -71,8 +71,8 @@ export async function PublishedPage({ path }: { path: string }) {
   const copy = await readSiteCopy();
   const images = await readSiteImages();
   const agent = (await headers()).get("user-agent") ?? "";
-  // Phone album is about 70% of a 390px screen. Desktop album is about 70% of 1440px.
-  const albumWidth = /Mobile|Android|iPhone/i.test(agent) ? 280 : 980;
+  // Phone album is about 70% of a 390px screen. Desktop album is about 90% of 1440px.
+  const albumWidth = /Mobile|Android|iPhone/i.test(agent) ? 280 : 1296;
   const thesisStatement = path === "/portfolio/thesis" ? data.content.find((item) => isThesisStatementBlock(item)) : undefined;
   const pageBlocks = thesisStatement ? { ...blocks, content: blocks.content.filter((item) => item !== thesisStatement) } : blocks;
 

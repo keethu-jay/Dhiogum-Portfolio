@@ -133,7 +133,8 @@ function toPhotos(works: CatalogWork[], editing: boolean): AlbumPhoto[] {
 }
 
 /**
- * Portfolio album. The pictures sit in the middle 70% of the page.
+ * Portfolio album. Below 1024px the pictures sit in the middle 70% of the page.
+ * From 1024px the side panels shrink to 5% and the gallery uses 90%.
  * In the editor, the add button sits at the bottom, where the next picture lands.
  */
 export function PortfolioAlbum({
@@ -301,8 +302,8 @@ export function PortfolioAlbum({
 
   return (
     <div className="flex w-full flex-1 items-stretch">
-      <div className="w-[15%] shrink-0 bg-panel" aria-hidden="true" />
-      <div className="portfolio-album relative w-[70%] min-w-0 bg-background px-2 py-6 sm:px-4 sm:py-10">
+      <div className="w-[15%] shrink-0 bg-panel lg:w-[5%]" aria-hidden="true" />
+      <div className="portfolio-album relative w-[70%] min-w-0 bg-background px-2 py-6 sm:px-4 sm:py-10 lg:w-[90%]">
         {editing ? (
           <input
             ref={input}
@@ -320,7 +321,7 @@ export function PortfolioAlbum({
           padding={0}
           columns={(width) => (width < 480 ? 1 : width < 900 ? 2 : 3)}
           defaultContainerWidth={albumWidth}
-          sizes={{ size: "70vw" }}
+          sizes={{ size: "(min-width: 1024px) 90vw, 70vw" }}
           render={{
             link: (props, { photo }) => <Link {...props} {...frameProps(props, photo)} />,
             wrapper: (props, { photo }) => <div {...props} {...frameProps(props, photo)} tabIndex={editing ? 0 : undefined} />,
@@ -330,7 +331,7 @@ export function PortfolioAlbum({
                 alt={props.alt ?? ""}
                 width={photo.width}
                 height={photo.height}
-                sizes="70vw"
+                sizes="(min-width: 1024px) 90vw, 70vw"
                 loading={photo.position <= 3 ? "eager" : "lazy"}
                 fetchPriority={photo.position <= 2 ? "high" : "auto"}
                 style={{
@@ -436,7 +437,7 @@ export function PortfolioAlbum({
         ) : null}
         {error ? <p className="mt-4 text-lg font-bold text-foreground">{error}</p> : null}
       </div>
-      <div className="w-[15%] shrink-0 bg-panel" aria-hidden="true" />
+      <div className="w-[15%] shrink-0 bg-panel lg:w-[5%]" aria-hidden="true" />
     </div>
   );
 }

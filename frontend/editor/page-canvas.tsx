@@ -175,7 +175,7 @@ export function PageCanvas({
         >
           <SiteShell path={path} menu={menu} board onRename={onRename}>
             {path === "/" ? <HomeCarousel works={works} /> : null}
-            {path === "/portfolio" ? <PortfolioAlbum works={works} editing albumWidth={980} /> : null}
+            {path === "/portfolio" ? <PortfolioAlbum works={works} editing albumWidth={1296} /> : null}
             {path === "/portfolio/thesis" ? (
               <ThesisSlideshow
                 editing
