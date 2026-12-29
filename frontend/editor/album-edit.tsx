@@ -315,7 +315,7 @@ function ThesisPictureMenu() {
         <FramedPicture work={picture} maxHeight="12rem" alt="" />
       </div>
       <p className="text-sm" style={{ color: "#5c534c" }}>
-        Drag the border to change the padding. Cropping is done on the thumbnail.
+        Drag the border to change the padding.
       </p>
       <label className="flex items-center justify-between gap-2 text-sm">
         Keep original ratio
@@ -362,48 +362,6 @@ function ThesisPictureMenu() {
       >
         Delete
       </button>
-    </div>
-  );
-}
-
-/** Page-wide thesis thumbnail ratio and caption placement. */
-export function ThesisPageSettings({
-  ratio,
-  captions,
-  onChange,
-}: {
-  ratio: string;
-  captions: string;
-  onChange: (patch: { thumbRatio?: string; captions?: string }) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-3 border-b border-[#d7d0c8] pb-4">
-      <p className="font-bold">Thesis page</p>
-      <label className="flex items-center justify-between gap-2 text-sm">
-        Thumbnail shape
-        <select
-          aria-label="Thumbnail shape"
-          value={ratio === "3:2" || ratio === "16:9" ? ratio : "4:3"}
-          onChange={(event) => onChange({ thumbRatio: event.target.value })}
-          className="rounded-full border border-[#d7d7d7] bg-white px-2 py-1"
-        >
-          <option value="4:3">4:3</option>
-          <option value="3:2">3:2</option>
-          <option value="16:9">16:9</option>
-        </select>
-      </label>
-      <label className="flex items-center justify-between gap-2 text-sm">
-        Captions
-        <select
-          aria-label="Captions"
-          value={captions === "hover" ? "hover" : "under"}
-          onChange={(event) => onChange({ captions: event.target.value })}
-          className="rounded-full border border-[#d7d7d7] bg-white px-2 py-1"
-        >
-          <option value="under">Under each picture</option>
-          <option value="hover">On hover</option>
-        </select>
-      </label>
     </div>
   );
 }

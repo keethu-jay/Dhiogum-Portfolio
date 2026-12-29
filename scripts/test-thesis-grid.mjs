@@ -1,4 +1,4 @@
-/** Thesis page is a grid of thesis pictures, and a direct picture link still loads the page. */
+/** Thesis page is a vertical carousel of thesis pictures, and a direct picture link still loads the page. */
 
 const base = process.env.SITE_URL ?? "http://localhost:3000";
 const catalog = await fetch(`${base}/api/artwork`).then((response) => response.json());
@@ -9,14 +9,19 @@ if (thesisWorks.length === 0) {
 }
 
 const thesis = await fetch(`${base}/portfolio/thesis`).then((response) => response.text());
-if (!thesis.includes("data-thesis-grid")) {
-  console.error("The thesis page did not draw the picture grid.");
+if (!thesis.includes("data-thesis-page") || !thesis.includes("carousel")) {
+  console.error("The thesis page did not draw the picture carousel.");
+  process.exit(1);
+}
+
+if (thesis.includes("data-thesis-grid") || />\s*THESIS\s*</.test(thesis)) {
+  console.error("The thesis page still showed the old grid or kicker.");
   process.exit(1);
 }
 
 for (const work of thesisWorks) {
   if (!thesis.includes(work.id) && !thesis.includes(work.src) && !thesis.includes(work.title)) {
-    console.error(`The thesis grid did not include ${work.id}.`);
+    console.error(`The thesis carousel did not include ${work.id}.`);
     process.exit(1);
   }
 }
@@ -34,4 +39,4 @@ if (!detail.includes(first.title) && !detail.includes(first.src)) {
   process.exit(1);
 }
 
-console.log("thesis grid", thesisWorks.length);
+console.log("thesis carousel", thesisWorks.length);

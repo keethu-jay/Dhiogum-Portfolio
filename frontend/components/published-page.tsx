@@ -95,10 +95,7 @@ export async function PublishedPage({ path }: { path: string }) {
       {path === "/portfolio/thesis" ? (
         <ThesisSlideshow
           works={catalog.filter((item) => item.group === "thesis")}
-          kicker={typeof data.root.props?.kicker === "string" ? data.root.props.kicker : copy.thesisKicker}
           title={typeof data.root.props?.title === "string" && data.root.props.title.length > 0 ? data.root.props.title : copy.thesisTitle}
-          thumbRatio={typeof data.root.props?.thumbRatio === "string" ? data.root.props.thumbRatio : "4:3"}
-          captions={typeof data.root.props?.captions === "string" ? data.root.props.captions : "under"}
           statement={thesisStatement ? <Render config={editorConfig} data={{ ...data, content: [thesisStatement] }} /> : null}
         />
       ) : null}

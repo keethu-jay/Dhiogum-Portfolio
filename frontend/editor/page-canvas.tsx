@@ -68,7 +68,7 @@ export function PageCanvas({
   onText: (id: string, patch: Partial<TextBlockProps> & Record<string, unknown>) => void;
   onRename: (path: string, label: string) => void;
   onRemove: (id: string) => void;
-  onSlide?: (patch: { kicker?: string; title?: string }) => void;
+  onSlide?: (patch: { title?: string }) => void;
   works?: CatalogWork[];
 }) {
   const frame = useRef<HTMLDivElement>(null);
@@ -80,7 +80,6 @@ export function PageCanvas({
   const look = pageLookProps(readLook(rootProps?.look));
   const { copy } = useSiteCopy();
   const slideTitle = typeof rootProps?.title === "string" && rootProps.title.length > 0 ? rootProps.title : copy.thesisTitle;
-  const slideKicker = typeof rootProps?.kicker === "string" && rootProps.kicker.length > 0 ? rootProps.kicker : copy.thesisKicker;
   const blocks = data.content;
   const thesisStatement = path === "/portfolio/thesis" ? blocks.find((item) => isThesisStatementBlock(item)) : undefined;
   const statementProps = thesisStatement?.type === "TextBlock" ? (thesisStatement.props as TextBlockProps) : null;
@@ -181,10 +180,7 @@ export function PageCanvas({
               <ThesisSlideshow
                 editing
                 works={works}
-                kicker={slideKicker}
                 title={slideTitle}
-                thumbRatio={typeof rootProps?.thumbRatio === "string" ? rootProps.thumbRatio : "4:3"}
-                captions={typeof rootProps?.captions === "string" ? rootProps.captions : "under"}
                 statement={
                   statementProps ? (
                     <TextBlock

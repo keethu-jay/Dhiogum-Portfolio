@@ -28,8 +28,8 @@ export function headingFontOf(headingFont: unknown) {
 
 const copyClass = "mt-4 max-w-3xl text-lg leading-8 sm:text-xl sm:leading-9 [&_a]:underline";
 
-function RichParagraph({ text, className = "" }: { text: string; className?: string }) {
-  return <p className={`${copyClass} ${className}`} dangerouslySetInnerHTML={{ __html: plainToInline(text) }} />;
+function RichParagraph({ text, className = "", thesis = false }: { text: string; className?: string; thesis?: boolean }) {
+  return <p className={`${thesis ? "" : copyClass} ${className}`} dangerouslySetInnerHTML={{ __html: plainToInline(text) }} />;
 }
 
 type Editing = {
@@ -66,7 +66,7 @@ export function TextBlock({
     fontFamily: fontStacks[font],
     color: headingColor && isPaint(headingColor) ? cssPaint(headingColor) : undefined,
   };
-  const shown = thesis ? body.replace(/^Thesis Statement:\s*/i, "") : body;
+  const shown = thesis ? body.replace(/^Thesis Statement:\s*/i, "").trim() : body;
   const [focus, setFocus] = useState<number | null>(null);
   const paragraphs = paragraphList(shown, Boolean(editing));
   const [first, ...rest] = paragraphs;
@@ -80,13 +80,13 @@ export function TextBlock({
 
   function words(text: string, index: number, className: string) {
     if (!editing) {
-      return <RichParagraph text={text} className={className} />;
+      return <RichParagraph text={text} className={className} thesis={thesis} />;
     }
 
     return (
       <EditableWords
         text={text}
-        className={`${copyClass} ${className}`}
+        className={`${thesis ? "" : copyClass} ${className}`}
         autoFocusAt={focus === index ? null : undefined}
         onCommit={(value) => write(index, value)}
         onSplit={(before, after) => {
@@ -128,8 +128,9 @@ export function TextBlock({
     </h2>
   );
 
+  const thesisCopy = thesis ? "thesis-statement" : "";
   const bodyCopy = (
-    <>
+    <div className={thesisCopy}>
       {about ? (
         <div className="mt-6 flex w-full flex-col items-stretch gap-6 @lg:flex-row @lg:items-start">
           <SitePicture
@@ -145,13 +146,25 @@ export function TextBlock({
         </div>
       ) : null}
       {(about ? rest : paragraphs).map((paragraph, index) => (
-        <div key={about ? index + 1 : index}>{words(paragraph, about ? index + 1 : index, "")}</div>
+        <div key={about ? index + 1 : index}>
+          {words(paragraph, about ? index + 1 : index, "")}
+        </div>
       ))}
-    </>
+    </div>
   );
 
+  if (thesis) {
+    return editing ? (
+      <InlineRoot headingSize={size} headingFont={font} headingColor={headingColor} onStyle={editing.onStyle}>
+        {bodyCopy}
+      </InlineRoot>
+    ) : (
+      bodyCopy
+    );
+  }
+
   const section = (
-    <PageSection className={about || thesis ? "py-10 sm:py-14" : undefined}>
+    <PageSection className={about ? "py-10 sm:py-14" : undefined}>
       {editing ? (
         <InlineRoot headingSize={size} headingFont={font} headingColor={headingColor} onStyle={editing.onStyle}>
           {headingNode}

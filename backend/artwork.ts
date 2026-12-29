@@ -57,41 +57,13 @@ export type PictureCrop = {
 };
 
 /** How one portfolio tile is framed. The home reel keeps its own crop.
- * Thesis thumbnails use crop.x and crop.y as the focus point.
- * Thesis lightbox and the picture page use frame, border, and padding. */
+ * Thesis carousel and the picture page use frame, border, and padding.
+ * Saved crop values stay on the row and are ignored on the thesis page. */
 export type AlbumSettings = {
   crop?: PictureCrop;
   frame?: { width: number; height: number; locked?: boolean };
   border?: { color: string; width: number; padding?: number };
 };
-
-export const thesisThumbRatios = ["4:3", "3:2", "16:9"] as const;
-export type ThesisThumbRatio = (typeof thesisThumbRatios)[number];
-export type ThesisCaptions = "under" | "hover";
-
-export function readThesisRatio(value: unknown): ThesisThumbRatio {
-  return value === "3:2" || value === "16:9" ? value : "4:3";
-}
-
-export function readThesisCaptions(value: unknown): ThesisCaptions {
-  return value === "hover" ? "hover" : "under";
-}
-
-export function thesisRatioSize(ratio: ThesisThumbRatio) {
-  if (ratio === "3:2") return { width: 3, height: 2 };
-  if (ratio === "16:9") return { width: 16, height: 9 };
-  return { width: 4, height: 3 };
-}
-
-/** Saved crop x/y, or the center when none is stored. */
-export function thesisFocus(work: CatalogWork) {
-  const x = work.album?.crop?.x;
-  const y = work.album?.crop?.y;
-  return {
-    x: typeof x === "number" ? Math.min(1, Math.max(0, x)) : 0.5,
-    y: typeof y === "number" ? Math.min(1, Math.max(0, y)) : 0.5,
-  };
-}
 
 export function thesisFrameOf(work: CatalogWork) {
   const width = work.album?.frame?.width ?? work.width;

@@ -64,13 +64,12 @@ export type SiteCopy = {
   inquiryTooMany: string;
   inquiryTooBig: string;
   backLabel: string;
-  thesisKicker: string;
   thesisTitle: string;
   closeLabel: string;
   closeMenu: string;
   previousPicture: string;
   nextPicture: string;
-  viewDetails: string;
+  openPicturePage: string;
   addPicture: string;
   noPictures: string;
   loadingLabel: string;
@@ -145,13 +144,12 @@ export const defaultSiteCopy: SiteCopy = {
   inquiryTooMany: "Attach up to 3 pictures.",
   inquiryTooBig: "Use up to 3 pictures, each smaller than 2 MB.",
   backLabel: "Back",
-  thesisKicker: "THESIS",
   thesisTitle: "Personal Spaces",
   closeLabel: "Close",
   closeMenu: "Close menu",
   previousPicture: "Previous picture",
   nextPicture: "Next picture",
-  viewDetails: "View details",
+  openPicturePage: "Open picture page",
   addPicture: "Add picture",
   noPictures: "No pictures yet.",
   loadingLabel: "Loading…",
@@ -268,13 +266,12 @@ export function readCopy(value: unknown): SiteCopy {
     inquiryTooMany: words(item.inquiryTooMany, defaultSiteCopy.inquiryTooMany, 80),
     inquiryTooBig: words(item.inquiryTooBig, defaultSiteCopy.inquiryTooBig, 120),
     backLabel: words(item.backLabel, defaultSiteCopy.backLabel, 40),
-    thesisKicker: words(item.thesisKicker, defaultSiteCopy.thesisKicker, 40),
     thesisTitle: words(item.thesisTitle, defaultSiteCopy.thesisTitle, 80),
     closeLabel: words(item.closeLabel, defaultSiteCopy.closeLabel, 40),
     closeMenu: words(item.closeMenu, defaultSiteCopy.closeMenu, 40),
     previousPicture: words(item.previousPicture, defaultSiteCopy.previousPicture, 40),
     nextPicture: words(item.nextPicture, defaultSiteCopy.nextPicture, 40),
-    viewDetails: words(item.viewDetails, defaultSiteCopy.viewDetails, 40),
+    openPicturePage: words(item.openPicturePage, defaultSiteCopy.openPicturePage, 40),
     addPicture: words(item.addPicture, defaultSiteCopy.addPicture, 40),
     noPictures: words(item.noPictures, defaultSiteCopy.noPictures, 80),
     loadingLabel: words(item.loadingLabel, defaultSiteCopy.loadingLabel, 40),
