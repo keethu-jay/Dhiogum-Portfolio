@@ -1,17 +1,11 @@
-import { readFileSync } from "node:fs";
-import { sendInquiryEmail } from "../backend/send-inquiry.ts";
+import { sendInquiryEmail } from "../../backend/send-inquiry.ts";
+import "../load-env.mjs";
 
 /** Mocked Resend checks. --live sends one real message to INQUIRY_TO_EMAIL. */
 
-for (const line of readFileSync(".env", "utf8").split(/\r?\n/)) {
-  const cut = line.indexOf("=");
-  if (cut < 1 || line.startsWith("#")) continue;
-  const key = line.slice(0, cut).trim();
-  const value = line.slice(cut + 1).trim();
-  if (key && process.env[key] === undefined) process.env[key] = value;
-}
-
 const live = process.argv.includes("--live");
+// The mocked checks need an inbox name but never send anything.
+if (!live) process.env.INQUIRY_TO_EMAIL ||= "owner@example.com";
 const sample = {
   name: "Test",
   email: "visitor@example.com",

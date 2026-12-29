@@ -1,6 +1,8 @@
 /** Checks that the same picture is used on the catalog, portfolio, picture page, and thesis page. */
 
-const base = process.env.SITE_URL ?? "http://localhost:3000";
+import { siteUrl } from "./site.mjs";
+
+const base = await siteUrl();
 const catalog = await fetch(`${base}/api/artwork`).then((response) => response.json());
 const work = catalog.works?.find((item) => item.group === "portfolio");
 const thesisWork = catalog.works?.find((item) => item.group === "thesis");

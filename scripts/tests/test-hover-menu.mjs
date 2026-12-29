@@ -1,116 +1,17 @@
-import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { openChrome, sleep, waitFor } from "./chrome.mjs";
+import { editorPassword, siteUrl } from "./site.mjs";
 
-/** Opens the home editor, hovers a picture, and checks the icon menu. */
+/** Opens the home editor, hovers a picture, and checks the icon menu. Nothing is saved. */
 
-const base = process.env.SITE_URL ?? "http://localhost:3000";
-const password = process.env.EDITOR_PASSWORD ?? "";
-const chromePath = process.env.CHROME_PATH ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const port = 9223;
+const password = editorPassword();
+const base = await siteUrl();
 
-if (!password) {
-  console.error("Set EDITOR_PASSWORD before running the hover menu test.");
-  process.exit(1);
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-class Cdp {
-  constructor(url) {
-    this.url = url;
-    this.next = 0;
-    this.pending = new Map();
-    this.listeners = [];
-  }
-
-  async connect() {
-    this.socket = new WebSocket(this.url);
-    this.socket.addEventListener("message", (event) => {
-      const message = JSON.parse(String(event.data));
-      if (message.id && this.pending.has(message.id)) {
-        const { resolve, reject } = this.pending.get(message.id);
-        this.pending.delete(message.id);
-        if (message.error) reject(new Error(message.error.message));
-        else resolve(message.result ?? {});
-      } else {
-        for (const listener of this.listeners) listener(message);
-      }
-    });
-    await new Promise((resolve, reject) => {
-      this.socket.addEventListener("open", resolve);
-      this.socket.addEventListener("error", reject);
-    });
-  }
-
-  send(method, params = {}) {
-    const id = ++this.next;
-    this.socket.send(JSON.stringify({ id, method, params }));
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-    });
-  }
-
-  on(listener) {
-    this.listeners.push(listener);
-  }
-
-  close() {
-    this.socket.close();
-  }
-}
-
-async function waitFor(check, label, timeout = 15000) {
-  const start = Date.now();
-  while (Date.now() - start < timeout) {
-    const value = await check();
-    if (value) return value;
-    await sleep(150);
-  }
-  throw new Error(label);
-}
-
-const profile = mkdtempSync(join(tmpdir(), "dhiogo-hover-"));
-const chrome = spawn(
-  chromePath,
-  [
-    `--remote-debugging-port=${port}`,
-    `--user-data-dir=${profile}`,
-    "--headless=new",
-    "--window-size=1440,900",
-    "about:blank",
-  ],
-  { stdio: "ignore" },
-);
-
-let cdp;
+let browser;
 try {
-  const version = await waitFor(async () => {
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/json/version`);
-      return response.ok ? response.json() : null;
-    } catch {
-      return null;
-    }
-  }, "Chrome did not start.");
+  browser = await openChrome(9223, "dhiogo-hover-");
+  const { send } = browser;
 
-  cdp = new Cdp(version.webSocketDebuggerUrl);
-  await cdp.connect();
-  const created = await cdp.send("Target.createTarget", { url: "about:blank" });
-  const attached = await cdp.send("Target.attachToTarget", { targetId: created.targetId, flatten: true });
-  const sessionId = attached.sessionId;
-  const send = (method, params = {}) => {
-    const id = ++cdp.next;
-    cdp.socket.send(JSON.stringify({ id, method, params, sessionId }));
-    return new Promise((resolve, reject) => {
-      cdp.pending.set(id, { resolve, reject });
-    });
-  };
-
-  cdp.on((message) => {
+  browser.on((message) => {
     if (message.method === "Page.javascriptDialogOpening") {
       void send("Page.handleJavaScriptDialog", { accept: false });
     }
@@ -290,6 +191,5 @@ try {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
 } finally {
-  cdp?.close();
-  chrome.kill();
+  browser?.close();
 }

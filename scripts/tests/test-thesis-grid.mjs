@@ -1,6 +1,8 @@
 /** Thesis page is a vertical carousel of thesis pictures, and a direct picture link still loads the page. */
 
-const base = process.env.SITE_URL ?? "http://localhost:3000";
+import { siteUrl } from "./site.mjs";
+
+const base = await siteUrl();
 const catalog = await fetch(`${base}/api/artwork`).then((response) => response.json());
 const thesisWorks = (catalog.works ?? []).filter((item) => item.group === "thesis");
 if (thesisWorks.length === 0) {

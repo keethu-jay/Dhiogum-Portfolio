@@ -1,7 +1,10 @@
 /** One picture with no details stays blank in public. One picture with all three shows them. Restores both rows. */
 
-const base = process.env.SITE_URL ?? "http://localhost:3000";
-const password = process.env.EDITOR_PASSWORD ?? "ThanksKeethu!123";
+import { editorPassword, requireSpareProject, signIn, siteUrl } from "./site.mjs";
+
+requireSpareProject();
+const password = editorPassword();
+const base = await siteUrl();
 
 async function api(path, options = {}) {
   const response = await fetch(`${base}${path}`, options);
@@ -9,14 +12,8 @@ async function api(path, options = {}) {
   return { response, body };
 }
 
-const login = await api("/api/edit-login", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ password }),
-});
-const cookie = login.response.headers.getSetCookie?.().find((item) => item.startsWith("dhiogo_edit="))?.split(";")[0]
-  ?? (login.response.headers.get("set-cookie") ?? "").split(";")[0];
-if (!login.response.ok || !cookie) {
+const cookie = await signIn(base, password);
+if (!cookie) {
   console.error("Could not sign in to edit.");
   process.exit(1);
 }

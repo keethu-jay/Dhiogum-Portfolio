@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { normalizeOrders, portfolioOrder } from "../backend/artwork.ts";
+import { normalizeOrders, portfolioOrder } from "../../backend/artwork.ts";
 
 /** Portfolio order includes thesis pictures and save-time numbering has no gaps or repeats. */
 

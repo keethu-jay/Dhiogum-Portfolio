@@ -1,21 +1,15 @@
-import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+import "../load-env.mjs";
+import { editorPassword, requireSpareProject, signIn, siteUrl } from "./site.mjs";
 
 /**
  * Production check: an edit shows on the public site with no redeploy.
  * Every change is restored afterward. A new request with no cookies reads the public pages.
  */
 
-for (const line of readFileSync(".env", "utf8").split(/\r?\n/)) {
-  const cut = line.indexOf("=");
-  if (cut < 1 || line.startsWith("#")) continue;
-  const key = line.slice(0, cut).trim();
-  const value = line.slice(cut + 1).trim();
-  if (key && process.env[key] === undefined) process.env[key] = value;
-}
-
-const base = process.env.SITE_URL ?? "http://localhost:3001";
-const password = process.env.EDITOR_PASSWORD ?? "ThanksKeethu!123";
+requireSpareProject();
+const password = editorPassword();
+const base = await siteUrl();
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
 const stamp = Date.now().toString(36);
 const titleStamp = `live-title-${stamp}`;
@@ -34,18 +28,8 @@ async function publicHtml(path) {
   return { response, html: await response.text() };
 }
 
-function cookieFrom(response) {
-  return response.headers.getSetCookie?.().find((item) => item.startsWith("dhiogo_edit="))?.split(";")[0]
-    ?? (response.headers.get("set-cookie") ?? "").split(";")[0];
-}
-
-const login = await api("/api/edit-login", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ password }),
-});
-const cookie = cookieFrom(login.response);
-if (!login.response.ok || !cookie) {
+const cookie = await signIn(base, password);
+if (!cookie) {
   console.error("Could not sign in to edit.");
   process.exit(1);
 }

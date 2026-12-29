@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 /** Fails when a required color pair is under 4.5:1. Values come from app/globals.css. */
 
-const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
 
 function token(name) {
   const match = css.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6})`));

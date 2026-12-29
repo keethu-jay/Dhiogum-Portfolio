@@ -26,7 +26,7 @@ export type ResendLike = {
   };
 };
 
-function mailLooksSent(result: { data?: { id?: string } | null; error?: { message?: string } | null }) {
+export function mailLooksSent(result: { data?: { id?: string } | null; error?: { message?: string } | null }) {
   return !result.error && typeof result.data?.id === "string" && result.data.id.length > 0;
 }
 

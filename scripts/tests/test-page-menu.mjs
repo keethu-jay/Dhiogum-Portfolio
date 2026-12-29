@@ -1,78 +1,14 @@
-import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { openChrome, sleep, waitFor } from "./chrome.mjs";
+import { editorPassword, requireSpareProject, siteUrl } from "./site.mjs";
 
 /** Opens the page menu at several sizes and page counts, then restores the menu. */
 
-const base = process.env.SITE_URL ?? "http://localhost:3000";
-const password = process.env.EDITOR_PASSWORD ?? "ThanksKeethu!123";
-const chromePath = process.env.CHROME_PATH ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const port = 9224;
+requireSpareProject();
+const password = editorPassword();
+const base = await siteUrl();
 const extraLabels = ["Menu Test A", "Menu Test B", "Menu Test C", "Menu Test D", "Menu Test E", "Menu Test F", "Menu Test G"];
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-class Cdp {
-  constructor(url) {
-    this.url = url;
-    this.next = 0;
-    this.pending = new Map();
-    this.listeners = [];
-  }
-
-  async connect() {
-    this.socket = new WebSocket(this.url);
-    this.socket.addEventListener("message", (event) => {
-      const message = JSON.parse(String(event.data));
-      if (message.id && this.pending.has(message.id)) {
-        const { resolve, reject } = this.pending.get(message.id);
-        this.pending.delete(message.id);
-        if (message.error) reject(new Error(message.error.message));
-        else resolve(message.result ?? {});
-      } else {
-        for (const listener of this.listeners) listener(message);
-      }
-    });
-    await new Promise((resolve, reject) => {
-      this.socket.addEventListener("open", resolve);
-      this.socket.addEventListener("error", reject);
-    });
-  }
-
-  send(method, params = {}, sessionId) {
-    const id = ++this.next;
-    this.socket.send(JSON.stringify({ id, method, params, sessionId }));
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-    });
-  }
-
-  close() {
-    this.socket.close();
-  }
-}
-
-async function waitFor(check, label, timeout = 15000) {
-  const start = Date.now();
-  while (Date.now() - start < timeout) {
-    const value = await check();
-    if (value) return value;
-    await sleep(150);
-  }
-  throw new Error(label);
-}
-
-const profile = mkdtempSync(join(tmpdir(), "dhiogo-menu-"));
-const chrome = spawn(
-  chromePath,
-  [`--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--headless=new", "--window-size=1440,900", "about:blank"],
-  { stdio: "ignore" },
-);
-
-let cdp;
+let browser;
 let send;
 let cookie = "";
 
@@ -211,21 +147,8 @@ async function restoreMenu(original) {
 }
 
 try {
-  const version = await waitFor(async () => {
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/json/version`);
-      return response.ok ? response.json() : null;
-    } catch {
-      return null;
-    }
-  }, "Chrome did not start.");
-
-  cdp = new Cdp(version.webSocketDebuggerUrl);
-  await cdp.connect();
-  const created = await cdp.send("Target.createTarget", { url: "about:blank" });
-  const attached = await cdp.send("Target.attachToTarget", { targetId: created.targetId, flatten: true });
-  const sessionId = attached.sessionId;
-  send = (method, params = {}) => cdp.send(method, params, sessionId);
+  browser = await openChrome(9224, "dhiogo-menu-");
+  send = browser.send;
 
   await send("Page.enable");
   await send("Runtime.enable");
@@ -348,6 +271,5 @@ try {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
 } finally {
-  cdp?.close();
-  chrome.kill();
+  browser?.close();
 }

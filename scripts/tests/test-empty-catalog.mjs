@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { picturesFromRead } from "../backend/pictures-from-read.mjs";
+import { picturesFromRead } from "../../backend/pictures-from-read.mjs";
 
 /** Empty, missing, and failed catalog reads stay empty. Deleting the last picture does not refill the list. */
 
