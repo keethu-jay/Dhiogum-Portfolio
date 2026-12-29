@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "pack": "node scripts/make-vercel-folder.mjs",
     "test:all": "node scripts/tests/run-all.mjs",
     "test:email": "node --experimental-strip-types scripts/tests/test-email.mjs",
     "test:mail-rules": "node --experimental-strip-types scripts/tests/test-mail-rules.mjs",
