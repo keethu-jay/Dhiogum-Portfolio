@@ -30,14 +30,14 @@ export type ContactBox = {
 
 export type ContactPage = "about" | "inquiries";
 
-export type ContactLook = {
+type ContactLook = {
   box: ContactBox | null;
   background: string | null;
 };
 
-export type ContactLooks = Record<ContactPage, ContactLook>;
+type ContactLooks = Record<ContactPage, ContactLook>;
 
-export const defaultContactLooks: ContactLooks = {
+const defaultContactLooks: ContactLooks = {
   about: { box: null, background: null },
   inquiries: { box: null, background: null },
 };

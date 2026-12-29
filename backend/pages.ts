@@ -8,7 +8,7 @@ import { artistStatement, thesisStatement } from "@/backend/writing";
  * Thesis is nested under Portfolio in the menu. parent is that menu parent, or null for a top-level page.
  */
 
-export const sitePages = [
+const sitePages = [
   { path: "/", label: "Home", inNav: true, parent: null },
   { path: "/about", label: "About", inNav: true, parent: null },
   { path: "/inquiries", label: "Inquiries", inNav: true, parent: null },
@@ -87,7 +87,6 @@ export const starterPages: Record<SitePath, PageData> = {
   },
 };
 
-/** Saved pages from Supabase are untyped JSON. This checks they at least look like a page. */
 /** The thesis statement block that belongs under the thesis title. */
 export function isThesisStatementBlock(item: { type?: string; props?: { id?: unknown; heading?: unknown } }) {
   if (item.type !== "TextBlock") return false;
@@ -96,6 +95,7 @@ export function isThesisStatementBlock(item: { type?: string; props?: { id?: unk
   return id === "thesis-statement" || (typeof heading === "string" && heading.startsWith("Undergraduate Thesis"));
 }
 
+/** Saved pages from Supabase are untyped JSON. This checks they at least look like a page. */
 export function isStoredPage(value: unknown): value is PageData {
   if (!value || typeof value !== "object") {
     return false;

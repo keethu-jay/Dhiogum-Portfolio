@@ -1,21 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+// One-time setup script: it filled the database tables once and is not part of running the site.
 import { createClient } from "@supabase/supabase-js";
+import "./load-env.mjs";
 
 /** Copies the current Storage files into the tables. Old files stay in place. */
-
-function loadEnv() {
-  const text = readFileSync(resolve(".env"), "utf8");
-  for (const line of text.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const cut = trimmed.indexOf("=");
-    if (cut < 1) continue;
-    const key = trimmed.slice(0, cut);
-    const value = trimmed.slice(cut + 1);
-    if (!process.env[key]) process.env[key] = value;
-  }
-}
 
 function safeError(error) {
   const message = error instanceof Error ? error.message : String(error);
@@ -112,7 +99,6 @@ function artworkRow(work, index) {
 }
 
 async function main() {
-  loadEnv();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const secret = process.env.SUPABASE_SECRET_KEY?.trim();
   if (!url || !secret) {

@@ -2,7 +2,7 @@
 import type { CSSProperties } from "react";
 import type { PageLook } from "@/backend/content-types";
 import { fontStacks } from "@/frontend/components/font-stacks";
-import { cssPaint, isPaint, remapSavedColor } from "@/frontend/components/palette";
+import { cssPaint, isPaint } from "@/frontend/components/palette";
 
 export const defaultLook: PageLook = {
   background: "background",
@@ -14,9 +14,7 @@ export const defaultLook: PageLook = {
 };
 
 function storedColor(value: unknown, fallback: string) {
-  if (typeof value !== "string") return fallback;
-  const next = remapSavedColor(value);
-  return isPaint(next) ? next : fallback;
+  return typeof value === "string" && isPaint(value) ? value : fallback;
 }
 
 export function readLook(value: unknown): PageLook | undefined {
@@ -25,12 +23,12 @@ export function readLook(value: unknown): PageLook | undefined {
   }
 
   const look = value as Partial<PageLook>;
-  if (typeof look.background !== "string" || !isPaint(remapSavedColor(look.background))) {
+  if (typeof look.background !== "string" || !isPaint(look.background)) {
     return undefined;
   }
 
   return {
-    background: remapSavedColor(look.background),
+    background: look.background,
     foreground: storedColor(look.foreground, defaultLook.foreground),
     muted: storedColor(look.muted, defaultLook.muted),
     accent: storedColor(look.accent, defaultLook.accent),

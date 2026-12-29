@@ -6,7 +6,7 @@
  */
 
 /** Caption fields the editor and the thesis list share. */
-export type Artwork = {
+type Artwork = {
   src: string;
   title: string;
   year: string;

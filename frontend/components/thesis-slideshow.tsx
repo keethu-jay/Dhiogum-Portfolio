@@ -12,10 +12,10 @@ import {
   type ReactNode,
   type TouchEvent as ReactTouchEvent,
 } from "react";
-import { artworkAlt, artworkFacts, portfolioOrder, type CatalogWork } from "@/backend/artwork";
+import { artworkAlt, artworkFacts, moveItem, portfolioOrder, type CatalogWork } from "@/backend/artwork";
 import { FramedPicture } from "@/frontend/components/framed-picture";
 import { LiveText } from "@/frontend/components/inline-text";
-import { shrinkPicture } from "@/frontend/components/shrink-picture";
+import { deletePicture, fetchWorks, patchArtwork, uploadPicture } from "@/frontend/components/artwork-requests";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { useAlbumEdit } from "@/frontend/editor/album-edit";
 import { noteSaveFailed } from "@/frontend/editor/save-failed";
@@ -169,10 +169,9 @@ export function ThesisSlideshow({
   useEffect(() => {
     if (works) return;
     let cancel = false;
-    fetch("/api/artwork")
-      .then((response) => response.json())
-      .then((body: { works?: CatalogWork[] }) => {
-        if (!cancel && Array.isArray(body.works)) setList(thesisList(body.works));
+    fetchWorks()
+      .then((found) => {
+        if (!cancel && found) setList(thesisList(found));
       })
       .catch(() => undefined);
     return () => {
@@ -241,15 +240,7 @@ export function ThesisSlideshow({
     if (!item) return;
     if (wordTimer.current) window.clearTimeout(wordTimer.current);
     wordTimer.current = window.setTimeout(() => {
-      void fetch("/api/artwork", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, title: item.title, year: item.year, medium: item.medium }),
-      })
-        .then((response) => {
-          if (!response.ok) noteSaveFailed();
-        })
-        .catch(() => noteSaveFailed());
+      patchArtwork({ id, title: item.title, year: item.year, medium: item.medium });
     }, 400);
   }
 
@@ -259,21 +250,14 @@ export function ThesisSlideshow({
     setError("");
     for (const file of files) {
       try {
-        const shrunk = await shrinkPicture(file);
-        const body = new FormData();
-        body.set("file", shrunk.file);
-        body.set("width", String(shrunk.width));
-        body.set("height", String(shrunk.height));
-        body.set("group", "thesis");
-        const response = await fetch("/api/artwork", { method: "POST", body });
-        const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
-        if (!response.ok || !payload?.works) {
-          setError(payload?.error ?? "That picture could not be added.");
+        const saved = await uploadPicture(file, { group: "thesis" });
+        if (!saved.works) {
+          setError(saved.error ?? "That picture could not be added.");
           noteSaveFailed();
           break;
         }
-        setList(thesisList(payload.works));
-        edit?.note(payload.works);
+        setList(thesisList(saved.works));
+        edit?.note(saved.works);
       } catch {
         setError("That picture could not be added.");
         noteSaveFailed();
@@ -289,20 +273,13 @@ export function ThesisSlideshow({
     setPending(true);
     setError("");
     try {
-      const shrunk = await shrinkPicture(file);
-      const body = new FormData();
-      body.set("file", shrunk.file);
-      body.set("width", String(shrunk.width));
-      body.set("height", String(shrunk.height));
-      body.set("replaceId", work.id);
-      const response = await fetch("/api/artwork", { method: "POST", body });
-      const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
-      if (!response.ok || !payload?.works) {
-        setError(payload?.error ?? "The picture could not be stored. It is still here so you can try again.");
+      const saved = await uploadPicture(file, { replaceId: work.id });
+      if (!saved.works) {
+        setError(saved.error ?? "The picture could not be stored. It is still here so you can try again.");
         noteSaveFailed();
       } else {
-        setList(thesisList(payload.works));
-        edit?.note(payload.works);
+        setList(thesisList(saved.works));
+        edit?.note(saved.works);
       }
     } catch {
       setError("The picture could not be stored. It is still here so you can try again.");
@@ -316,22 +293,17 @@ export function ThesisSlideshow({
     if (!work) return;
     if (!window.confirm("Remove this picture?")) return;
     setPending(true);
-    const response = await fetch("/api/artwork", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: work.id }),
-    });
-    const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
+    const saved = await deletePicture(work.id);
     setPending(false);
-    if (!response.ok || !payload?.works) {
-      setError(payload?.error ?? "That picture could not be removed.");
+    if (!saved.works) {
+      setError(saved.error ?? "That picture could not be removed.");
       noteSaveFailed();
       return;
     }
-    const next = thesisList(payload.works);
+    const next = thesisList(saved.works);
     setList(next);
     setPicked(0);
-    edit?.note(payload.works);
+    edit?.note(saved.works);
     edit?.close();
   }
 
@@ -340,10 +312,7 @@ export function ThesisSlideshow({
     const from = thesis.findIndex((item) => item.id === fromId);
     const to = thesis.findIndex((item) => item.id === ontoId);
     if (from < 0 || to < 0 || from === to) return;
-    const nextThesis = thesis.slice();
-    const [item] = nextThesis.splice(from, 1);
-    if (!item) return;
-    nextThesis.splice(to, 0, item);
+    const nextThesis = moveItem(thesis, from, to);
     const all = portfolioOrder(edit?.works ?? list);
     const thesisIds = new Set(nextThesis.map((entry) => entry.id));
     let cursor = 0;

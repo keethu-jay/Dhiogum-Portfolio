@@ -95,6 +95,14 @@ function refresh() {
   revalidatePath("/portfolio/thesis");
 }
 
+/** Stores the whole list, refreshes the public pages, and replies with it. */
+async function saveAll(next: CatalogWork[]) {
+  const stored = await saveCatalog(next);
+  if (stored) return NextResponse.json({ error: stored }, { status: 500 });
+  refresh();
+  return NextResponse.json({ works: next });
+}
+
 /** The pictures currently on the site. */
 export async function GET() {
   return NextResponse.json({ works: await loadCatalog() });
@@ -196,7 +204,6 @@ export async function PATCH(request: Request) {
     album?: unknown;
     homeFocalId?: unknown;
     orders?: unknown;
-    thesisFrame?: unknown;
     copyBorder?: unknown;
   } | null;
 
@@ -222,32 +229,7 @@ export async function PATCH(request: Request) {
         },
       };
     });
-    const stored = await saveCatalog(next);
-    if (stored) return NextResponse.json({ error: stored }, { status: 500 });
-    refresh();
-    return NextResponse.json({ works: next });
-  }
-
-  if (body.thesisFrame) {
-    const parsed = readAlbum(body.thesisFrame);
-    if (!parsed?.frame && !parsed?.border) {
-      return NextResponse.json({ error: "That picture could not be updated." }, { status: 400 });
-    }
-    const next = works.map((item) => {
-      if (item.group !== "thesis") return item;
-      return {
-        ...item,
-        album: {
-          crop: item.album?.crop ?? { x: 0.5, y: 0.5, zoom: 1 },
-          frame: parsed?.frame ?? item.album?.frame ?? { width: item.width, height: item.height },
-          border: parsed?.border ?? item.album?.border ?? { color: "line", width: 3 },
-        },
-      };
-    });
-    const stored = await saveCatalog(next);
-    if (stored) return NextResponse.json({ error: stored }, { status: 500 });
-    refresh();
-    return NextResponse.json({ works: next });
+    return saveAll(next);
   }
 
   if (typeof body.homeFocalId === "string") {
@@ -259,10 +241,7 @@ export async function PATCH(request: Request) {
       ...item,
       homeFocal: body.homeFocalId !== "" && item.id === body.homeFocalId,
     }));
-    const stored = await saveCatalog(next);
-    if (stored) return NextResponse.json({ error: stored }, { status: 500 });
-    refresh();
-    return NextResponse.json({ works: next });
+    return saveAll(next);
   }
 
   if (Array.isArray(body.orders)) {
@@ -276,10 +255,7 @@ export async function PATCH(request: Request) {
       }
     }
     const next = works.map((item) => (ranks.has(item.id) ? { ...item, order: ranks.get(item.id) } : item));
-    const stored = await saveCatalog(next);
-    if (stored) return NextResponse.json({ error: stored }, { status: 500 });
-    refresh();
-    return NextResponse.json({ works: next });
+    return saveAll(next);
   }
 
   if (typeof body.id !== "string") {

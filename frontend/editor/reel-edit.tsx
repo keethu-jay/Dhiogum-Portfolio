@@ -3,10 +3,11 @@
 /** Picture add, delete, and crop for the home reel in the editor. */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CatalogWork, PictureCrop } from "@/backend/artwork";
-import { shrinkPicture } from "@/frontend/components/shrink-picture";
+import { deletePicture, fetchWorks, patchArtwork, uploadPicture } from "@/frontend/components/artwork-requests";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { ReplacePicture } from "@/frontend/editor/replace-picture";
 import { clampFocus } from "@/frontend/editor/clamp-focus";
+import { CropPicker, MenuHint, PictureMenuHeader } from "@/frontend/editor/picture-menu";
 import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
 type ReelEditValue = {
@@ -49,13 +50,11 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
 
   useEffect(() => {
     let cancel = false;
-    fetch("/api/artwork")
-      .then((response) => response.json())
-      .then((body: { works?: CatalogWork[] }) => {
-        if (!cancel && Array.isArray(body.works)) {
-          setWorks(body.works);
-        }
-        if (!cancel) setReady(true);
+    fetchWorks()
+      .then((found) => {
+        if (cancel) return;
+        if (found) setWorks(found);
+        setReady(true);
       })
       .catch(() => {
         if (!cancel) {
@@ -84,19 +83,13 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
 
     for (const file of files) {
       try {
-        const shrunk = await shrinkPicture(file);
-        const body = new FormData();
-        body.set("file", shrunk.file);
-        body.set("width", String(shrunk.width));
-        body.set("height", String(shrunk.height));
-        const response = await fetch("/api/artwork", { method: "POST", body });
-        const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
-        if (!response.ok || !payload?.works) {
-          setError(payload?.error ?? "That picture could not be added.");
+        const saved = await uploadPicture(file);
+        if (!saved.works) {
+          setError(saved.error ?? "That picture could not be added.");
           noteSaveFailed();
           break;
         }
-        latest = payload.works;
+        latest = saved.works;
         setWorks(latest);
       } catch {
         setError("That picture could not be added.");
@@ -113,22 +106,22 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
 
     setPending(true);
     setError("");
-    const response = await fetch("/api/artwork", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
+    const saved = await deletePicture(id);
     setPending(false);
 
-    if (!response.ok || !payload?.works) {
-      setError(payload?.error ?? "That picture could not be removed.");
+    if (!saved.works) {
+      setError(saved.error ?? "That picture could not be removed.");
       noteSaveFailed();
       return;
     }
 
-    setWorks(payload.works);
+    setWorks(saved.works);
     setSelectedId((current) => (current === id ? null : current));
+  }
+
+  function notSaved() {
+    setError("Not saved yet");
+    noteSaveFailed();
   }
 
   function saveCaption(id: string, patch: { title?: string; year?: string; medium?: string }) {
@@ -139,19 +132,7 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
     if (!work) return;
     if (wordTimer.current) window.clearTimeout(wordTimer.current);
     wordTimer.current = window.setTimeout(() => {
-      void fetch("/api/artwork", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, title: work.title, year: work.year, medium: work.medium }),
-      }).then((response) => {
-        if (!response.ok) {
-          setError("Not saved yet");
-          noteSaveFailed();
-        }
-      }).catch(() => {
-        setError("Not saved yet");
-        noteSaveFailed();
-      });
+      patchArtwork({ id, title: work.title, year: work.year, medium: work.medium }, notSaved);
     }, 400);
   }
 
@@ -161,19 +142,7 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
     const next = worksRef.current.map((item) => ({ ...item, homeFocal: starring && item.id === id }));
     worksRef.current = next;
     setWorks(next);
-    void fetch("/api/artwork", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ homeFocalId: starring ? id : "" }),
-    }).then((response) => {
-      if (!response.ok) {
-        setError("Not saved yet");
-        noteSaveFailed();
-      }
-    }).catch(() => {
-      setError("Not saved yet");
-      noteSaveFailed();
-    });
+    patchArtwork({ homeFocalId: starring ? id : "" }, notSaved);
   }
 
   function saveCrop(id: string, crop: PictureCrop) {
@@ -184,19 +153,7 @@ export function ReelEditProvider({ children, initial = [] }: { children: ReactNo
     });
     if (cropTimer.current) window.clearTimeout(cropTimer.current);
     cropTimer.current = window.setTimeout(() => {
-      void fetch("/api/artwork", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, crop }),
-      }).then((response) => {
-        if (!response.ok) {
-          setError("Not saved yet");
-          noteSaveFailed();
-        }
-      }).catch(() => {
-        setError("Not saved yet");
-        noteSaveFailed();
-      });
+      patchArtwork({ id, crop }, notSaved);
     }, 400);
   }
 
@@ -338,7 +295,6 @@ export function ReelActions({
 export function ReelSideMenu() {
   const reel = useReelEdit();
   const { copy } = useSiteCopy();
-  const drag = useRef<{ x: number; y: number; cropX: number; cropY: number } | null>(null);
   if (!reel || !reel.selectedId) return null;
 
   const work = reel.works.find((item) => item.id === reel.selectedId);
@@ -358,57 +314,8 @@ export function ReelSideMenu() {
 
   return (
     <div className="flex flex-col gap-3 border-b border-[#d7d0c8] pb-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-bold">This picture</p>
-        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={reel.close} aria-label={copy.closeLabel}>
-          ✕
-        </button>
-      </div>
-      <div
-        className="relative w-full cursor-grab overflow-hidden bg-background active:cursor-grabbing"
-        style={{ aspectRatio: `${picture.width} / ${picture.height}` }}
-        onPointerDown={(event) => {
-          drag.current = { x: event.clientX, y: event.clientY, cropX: crop.x, cropY: crop.y };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          const start = drag.current;
-          if (!start) return;
-          const box = event.currentTarget.getBoundingClientRect();
-          setCrop({
-            ...crop,
-            x: start.cropX - (event.clientX - start.x) / box.width / crop.zoom,
-            y: start.cropY - (event.clientY - start.y) / box.height / crop.zoom,
-          });
-        }}
-        onPointerUp={() => {
-          drag.current = null;
-        }}
-      >
-        <img
-          src={picture.src}
-          alt=""
-          draggable={false}
-          className="pointer-events-none absolute max-w-none"
-          style={{
-            width: `${crop.zoom * 100}%`,
-            height: `${crop.zoom * 100}%`,
-            left: `calc(50% - ${crop.x * crop.zoom * 100}%)`,
-            top: `calc(50% - ${crop.y * crop.zoom * 100}%)`,
-          }}
-        />
-      </div>
-      <label className="flex flex-col gap-1 text-sm">
-        Zoom
-        <input
-          type="range"
-          min={1}
-          max={3}
-          step={0.05}
-          value={crop.zoom}
-          onChange={(event) => setCrop({ ...crop, zoom: Number(event.target.value) })}
-        />
-      </label>
+      <PictureMenuHeader onClose={reel.close} />
+      <CropPicker src={picture.src} crop={crop} style={{ aspectRatio: `${picture.width} / ${picture.height}` }} onChange={setCrop} />
       <ReplacePicture id={picture.id} onReplaced={() => window.location.reload()} />
       <button
         type="button"
@@ -433,9 +340,7 @@ export function ReelSideMenu() {
         </span>
         Delete this picture
       </button>
-      <p className="text-sm" style={{ color: "#5c534c" }}>
-        This is the framing the reel uses. Drag the picture, or use zoom, to change it.
-      </p>
+      <MenuHint>This is the framing the reel uses. Drag the picture, or use zoom, to change it.</MenuHint>
       {reel.error ? <p className="text-sm">{reel.error}</p> : null}
     </div>
   );

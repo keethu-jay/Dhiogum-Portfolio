@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { artworkAlt, artworkFacts, homeReel, portfolioOrder, type CatalogWork } from "@/backend/artwork";
+import { fetchWorks } from "@/frontend/components/artwork-requests";
 import FlexCarousel, { type FlexCarouselHover, type FlexCarouselItem } from "@/frontend/components/flex-carousel";
 import { LiveText } from "@/frontend/components/inline-text";
 import { useSiteCopy } from "@/frontend/components/site-copy";
@@ -58,12 +59,9 @@ export function HomeCarousel({ works }: { works?: CatalogWork[] }) {
     if (editing || works) return;
 
     let cancel = false;
-    fetch("/api/artwork")
-      .then((response) => response.json())
-      .then((body: { works?: CatalogWork[] }) => {
-        if (!cancel && Array.isArray(body.works)) {
-          setFetched(body.works);
-        }
+    fetchWorks()
+      .then((found) => {
+        if (!cancel && found) setFetched(found);
       })
       .catch(() => {
         if (!cancel) setLoadError(copy.picturesFailed);

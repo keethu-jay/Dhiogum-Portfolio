@@ -1,53 +1,6 @@
 import type { SizedArtwork } from "@/backend/content-types";
 
-/**
- * Picture files for the site. Title, year, and medium stay as placeholders
- * until the real ones are filled in. Width and height match the files in public/artwork.
- */
-
-const placeholder = {
-  title: "title",
-  year: "year",
-  medium: "medium",
-} as const;
-
-function work(src: string, width: number, height: number): SizedArtwork {
-  const id = src.slice("/artwork/".length, -".jpg".length);
-
-  return { id, src, width, height, ...placeholder };
-}
-
-/** Pictures that are not part of the thesis. */
-export const portfolioWorks: SizedArtwork[] = [
-  work("/artwork/window.jpg", 1600, 771),
-  work("/artwork/two-figures.jpg", 1591, 3588),
-  work("/artwork/portrait.jpg", 1600, 1914),
-  work("/artwork/fruit.jpg", 1600, 1432),
-  work("/artwork/toaster.jpg", 1600, 1285),
-  work("/artwork/blocks.jpg", 1600, 1414),
-  work("/artwork/pipes.jpg", 1600, 1317),
-  work("/artwork/panda.jpg", 1600, 2000),
-  work("/artwork/forms.jpg", 1600, 1210),
-  work("/artwork/flowers.jpg", 1600, 2076),
-  work("/artwork/gallery.jpg", 1600, 1317),
-  work("/artwork/trees.jpg", 1600, 2156),
-  work("/artwork/snow.jpg", 1600, 1251),
-  work("/artwork/hills.jpg", 1546, 1100),
-  work("/artwork/bridge.jpg", 1600, 1140),
-  work("/artwork/onions.jpg", 1600, 1972),
-  work("/artwork/corridor.jpg", 750, 498),
-  work("/artwork/elephant.jpg", 1600, 2133),
-];
-
-/** The six thesis pictures, in the order they were first shown. */
-export const thesisWorks: SizedArtwork[] = [
-  work("/artwork/table.jpg", 1600, 1264),
-  work("/artwork/street.jpg", 1600, 2063),
-  work("/artwork/elephant-drawing.jpg", 1600, 1229),
-  work("/artwork/paper.jpg", 1600, 1229),
-  work("/artwork/rabbit.jpg", 1600, 1241),
-  work("/artwork/interior.jpg", 1600, 2073),
-];
+/** Picture types and the small helpers that order, frame, and describe them. */
 
 /** Which part of a picture the home reel shows. Zoom 1 is the normal fit. */
 export type PictureCrop = {
@@ -94,7 +47,7 @@ export type CatalogWork = SizedArtwork & {
 };
 
 /** Saved title, medium, or year. Only a blank value stays hidden. */
-export function shownFact(value: string | undefined) {
+function shownFact(value: string | undefined) {
   return value?.trim() ?? "";
 }
 
@@ -126,6 +79,13 @@ export function normalizeOrders(works: CatalogWork[]) {
   return portfolioOrder(works).map((item, index) => ({ ...item, order: index }));
 }
 
+/** The same list with one entry moved to another place. */
+export function moveItem<T>(list: T[], from: number, to: number) {
+  const next = list.slice();
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+}
+
 function shuffle<T>(items: T[], random: () => number) {
   const next = items.slice();
   for (let index = next.length - 1; index > 0; index -= 1) {
@@ -144,12 +104,4 @@ export function homeReel(works: CatalogWork[], random: () => number = Math.rando
   const focal = marked ?? ordered[0];
   if (!focal) return ordered;
   return [focal, ...shuffle(ordered.filter((item) => item.id !== focal.id), random)];
-}
-
-/** The pictures shipped with the site, before anyone adds or removes one. */
-export function defaultCatalog(): CatalogWork[] {
-  return [
-    ...portfolioWorks.map((item) => ({ ...item, group: "portfolio" as const })),
-    ...thesisWorks.map((item) => ({ ...item, group: "thesis" as const })),
-  ];
 }

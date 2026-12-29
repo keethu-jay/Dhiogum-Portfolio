@@ -15,15 +15,7 @@ export type MenuItem = {
 
 export const menuPath = "/__menu";
 
-export const builtInPaths = new Set([
-  "/",
-  "/about",
-  "/inquiries",
-  "/portfolio",
-  "/portfolio/thesis",
-]);
-
-export const defaultMenu: MenuItem[] = [
+const defaultMenu: MenuItem[] = [
   { path: "/", label: "Home", parent: null, visible: true },
   { path: "/about", label: "About", parent: null, visible: true },
   { path: "/inquiries", label: "Inquiries", parent: null, visible: true },
@@ -85,7 +77,7 @@ export function isEditablePath(path: string) {
   return true;
 }
 
-export function slugFromLabel(label: string) {
+function slugFromLabel(label: string) {
   const slug = label
     .toLowerCase()
     .trim()
@@ -177,7 +169,7 @@ export async function createPage(label: string) {
   const name = label.trim();
   const path = slugFromLabel(name);
 
-  if (!name || !isEditablePath(path) || isSitePath(path) || builtInPaths.has(path)) {
+  if (!name || !isEditablePath(path) || isSitePath(path)) {
     return { ok: false as const, status: 400, error: "Choose a different page name." };
   }
 
@@ -230,7 +222,7 @@ export async function createPage(label: string) {
 }
 
 export async function deletePage(path: string) {
-  if (builtInPaths.has(path) || !isEditablePath(path)) {
+  if (isSitePath(path) || !isEditablePath(path)) {
     return { ok: false as const, status: 400, error: "That page stays on the site." };
   }
 

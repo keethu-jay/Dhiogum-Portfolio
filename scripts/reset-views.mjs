@@ -1,16 +1,8 @@
-import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { createClient } from "@supabase/supabase-js";
+import "./load-env.mjs";
 
 /** Zeroes unique-browser visit counts. --dry-run prints the rows and changes nothing. */
-
-for (const line of readFileSync(".env", "utf8").split(/\r?\n/)) {
-  const cut = line.indexOf("=");
-  if (cut < 1 || line.startsWith("#")) continue;
-  const key = line.slice(0, cut).trim();
-  const value = line.slice(cut + 1).trim();
-  if (key && process.env[key] === undefined) process.env[key] = value;
-}
 
 const dryRun = process.argv.includes("--dry-run");
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();

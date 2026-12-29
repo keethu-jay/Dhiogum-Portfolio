@@ -10,23 +10,14 @@ import {
   type CatalogWork,
   type PictureCrop,
 } from "@/backend/artwork";
+import { deletePicture, patchArtwork } from "@/frontend/components/artwork-requests";
 import { FramedPicture } from "@/frontend/components/framed-picture";
 import { cssPaint } from "@/frontend/components/palette";
 import { PaletteField } from "@/frontend/components/palette-field";
-import { useSiteCopy } from "@/frontend/components/site-copy";
 import { ReplacePicture } from "@/frontend/editor/replace-picture";
 import { clampFocus } from "@/frontend/editor/clamp-focus";
+import { CropPicker, MenuHint, PictureMenuHeader } from "@/frontend/editor/picture-menu";
 import { noteSaveFailed } from "@/frontend/editor/save-failed";
-
-function saveArtwork(body: unknown) {
-  void fetch("/api/artwork", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  }).then((response) => {
-    if (!response.ok) noteSaveFailed();
-  }).catch(() => noteSaveFailed());
-}
 
 type AlbumEditValue = {
   works: CatalogWork[];
@@ -36,7 +27,6 @@ type AlbumEditValue = {
   note: (works: CatalogWork[]) => void;
   listen: (fn: ((works: CatalogWork[]) => void) | null) => void;
   save: (id: string, album: AlbumSettings) => void;
-  saveFrame: (frame: { width: number; height: number }, border: { color: string; width: number }) => void;
   copyBorder: (border: { color: string; width: number; padding?: number }) => void;
   reorder: (ordered: CatalogWork[]) => void;
 };
@@ -77,31 +67,7 @@ export function AlbumEditProvider({ children, initial = [] }: { children: ReactN
     });
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      saveArtwork({ id, album });
-    }, 400);
-  }, []);
-
-  const frameTimer = useRef<number | null>(null);
-  const saveFrame = useCallback((frame: { width: number; height: number }, border: { color: string; width: number }) => {
-    setWorks((current) => {
-      const next = current.map((item) =>
-        item.group === "thesis"
-          ? {
-              ...item,
-              album: {
-                crop: item.album?.crop ?? { x: 0.5, y: 0.5, zoom: 1 },
-                frame,
-                border,
-              },
-            }
-          : item,
-      );
-      emit(next);
-      return next;
-    });
-    if (frameTimer.current) window.clearTimeout(frameTimer.current);
-    frameTimer.current = window.setTimeout(() => {
-      saveArtwork({ thesisFrame: { frame, border } });
+      patchArtwork({ id, album });
     }, 400);
   }, []);
 
@@ -125,7 +91,7 @@ export function AlbumEditProvider({ children, initial = [] }: { children: ReactN
     });
     if (copyTimer.current) window.clearTimeout(copyTimer.current);
     copyTimer.current = window.setTimeout(() => {
-      saveArtwork({ copyBorder: border });
+      patchArtwork({ copyBorder: border });
     }, 400);
   }, []);
 
@@ -144,7 +110,7 @@ export function AlbumEditProvider({ children, initial = [] }: { children: ReactN
     });
     if (orderTimer.current) window.clearTimeout(orderTimer.current);
     orderTimer.current = window.setTimeout(() => {
-      saveArtwork({ orders });
+      patchArtwork({ orders });
     }, 400);
   }, []);
 
@@ -157,11 +123,10 @@ export function AlbumEditProvider({ children, initial = [] }: { children: ReactN
       note: setWorks,
       listen,
       save,
-      saveFrame,
       copyBorder,
       reorder,
     }),
-    [copyBorder, listen, reorder, save, saveFrame, selectedId, works],
+    [copyBorder, listen, reorder, save, selectedId, works],
   );
 
   return (
@@ -255,10 +220,29 @@ function FieldSlider({
   );
 }
 
+function DeletePictureButton({ id, onDeleted }: { id: string; onDeleted: (works: CatalogWork[]) => void }) {
+  return (
+    <button
+      type="button"
+      className="editor-danger rounded-full px-3 py-2 text-sm font-bold"
+      onClick={() => {
+        if (!window.confirm("Remove this picture?")) return;
+        void deletePicture(id)
+          .then((saved) => {
+            if (saved.works) onDeleted(saved.works);
+            else noteSaveFailed();
+          })
+          .catch(() => noteSaveFailed());
+      }}
+    >
+      Delete
+    </button>
+  );
+}
+
 /** Width, height, border, and padding for the chosen thesis picture. */
 function ThesisPictureMenu() {
   const edit = useAlbumEdit();
-  const { copy } = useSiteCopy();
   const padDrag = useRef<{ x: number; y: number; padding: number } | null>(null);
   if (!edit?.selectedId) return null;
   const found = edit.works.find((item) => item.id === edit.selectedId);
@@ -289,12 +273,7 @@ function ThesisPictureMenu() {
 
   return (
     <div className="flex flex-col gap-3 border-b border-[#d7d0c8] pb-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-bold">This picture</p>
-        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={edit.close} aria-label={copy.closeLabel}>
-          ✕
-        </button>
-      </div>
+      <PictureMenuHeader onClose={edit.close} />
       <div
         className="relative mx-auto max-w-full"
         onPointerDown={(event) => {
@@ -314,9 +293,7 @@ function ThesisPictureMenu() {
       >
         <FramedPicture work={picture} maxHeight="12rem" alt="" />
       </div>
-      <p className="text-sm" style={{ color: "#5c534c" }}>
-        Drag the border to change the padding.
-      </p>
+      <MenuHint>Drag the border to change the padding.</MenuHint>
       <label className="flex items-center justify-between gap-2 text-sm">
         Keep original ratio
         <input
@@ -338,30 +315,13 @@ function ThesisPictureMenu() {
         Copy border to all pictures
       </button>
       <ReplacePicture id={picture.id} onReplaced={(works) => edit.note(works)} />
-      <button
-        type="button"
-        className="editor-danger rounded-full px-3 py-2 text-sm font-bold"
-        onClick={() => {
-          if (!window.confirm("Remove this picture?")) return;
-          void fetch("/api/artwork", {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: picture.id }),
-          })
-            .then(async (response) => {
-              const body = (await response.json().catch(() => null)) as { works?: CatalogWork[] } | null;
-              if (!response.ok || !body?.works) {
-                noteSaveFailed();
-                return;
-              }
-              edit.note(body.works);
-              edit.close();
-            })
-            .catch(() => noteSaveFailed());
+      <DeletePictureButton
+        id={picture.id}
+        onDeleted={(works) => {
+          edit.note(works);
+          edit.close();
         }}
-      >
-        Delete
-      </button>
+      />
     </div>
   );
 }
@@ -369,8 +329,6 @@ function ThesisPictureMenu() {
 /** Crop, zoom, border, and box size for the portfolio picture that was chosen. */
 export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
   const edit = useAlbumEdit();
-  const { copy } = useSiteCopy();
-  const drag = useRef<{ x: number; y: number; cropX: number; cropY: number } | null>(null);
   if (shared) return <ThesisPictureMenu />;
   if (!edit?.selectedId) return null;
 
@@ -386,10 +344,6 @@ export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
     const zoom = Math.min(3, Math.max(1, next.crop?.zoom ?? crop.zoom));
     const nextFrame = next.frame ?? frame;
     const nextBorder = next.border ?? border;
-    if (shared && !next.crop) {
-      edit?.saveFrame(nextFrame, nextBorder);
-      return;
-    }
     edit?.save(picture.id, {
       crop: {
         x: clampFocus(next.crop?.x ?? crop.x, zoom),
@@ -403,88 +357,25 @@ export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
 
   return (
     <div className="flex flex-col gap-3 border-b border-[#d7d0c8] pb-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-bold">This picture</p>
-        <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={edit.close} aria-label={copy.closeLabel}>
-          ✕
-        </button>
-      </div>
-      <div
-        className="relative w-full cursor-grab overflow-hidden bg-background active:cursor-grabbing"
+      <PictureMenuHeader onClose={edit.close} />
+      <CropPicker
+        src={picture.src}
+        crop={crop}
         style={{ aspectRatio: `${frame.width} / ${frame.height}`, border: `${border.width}px solid ${cssPaint(border.color, border.color)}` }}
-        onPointerDown={(event) => {
-          drag.current = { x: event.clientX, y: event.clientY, cropX: crop.x, cropY: crop.y };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          const start = drag.current;
-          if (!start) return;
-          const box = event.currentTarget.getBoundingClientRect();
-          commit({
-            crop: {
-              ...crop,
-              x: start.cropX - (event.clientX - start.x) / box.width / crop.zoom,
-              y: start.cropY - (event.clientY - start.y) / box.height / crop.zoom,
-            },
-          });
-        }}
-        onPointerUp={() => {
-          drag.current = null;
-        }}
-      >
-        <img
-          src={picture.src}
-          alt=""
-          draggable={false}
-          className="pointer-events-none absolute max-w-none"
-          style={{
-            width: `${crop.zoom * 100}%`,
-            height: `${crop.zoom * 100}%`,
-            left: `calc(50% - ${crop.x * crop.zoom * 100}%)`,
-            top: `calc(50% - ${crop.y * crop.zoom * 100}%)`,
-          }}
-        />
-      </div>
-      <label className="flex flex-col gap-1 text-sm">
-        Zoom
-        <input
-          type="range"
-          min={1}
-          max={3}
-          step={0.05}
-          value={crop.zoom}
-          onChange={(event) => commit({ crop: { ...crop, zoom: Number(event.target.value) } })}
-        />
-      </label>
+        onChange={(next) => commit({ crop: next })}
+      />
       <PaletteField label="Border color" value={border.color} onChange={(color) => commit({ border: { ...border, color } })} />
       <NumberField label="Border width" value={border.width} min={0} max={40} onCommit={(width) => commit({ border: { ...border, width } })} />
       <NumberField label="Box width" value={frame.width} min={40} max={4000} onCommit={(width) => commit({ frame: { ...frame, width } })} />
       <NumberField label="Box height" value={frame.height} min={40} max={4000} onCommit={(height) => commit({ frame: { ...frame, height } })} />
       <ReplacePicture id={picture.id} onReplaced={(works) => edit.note(works)} />
-      <button
-        type="button"
-        className="editor-danger rounded-full px-3 py-2 text-sm font-bold"
-        onClick={() => {
-          if (!window.confirm("Remove this picture?")) return;
-          void fetch("/api/artwork", {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: picture.id }),
-          })
-            .then(async (response) => {
-              const body = (await response.json().catch(() => null)) as { works?: CatalogWork[] } | null;
-              if (!response.ok || !body?.works) {
-                noteSaveFailed();
-                return;
-              }
-              edit.note(body.works);
-              edit.close();
-            })
-            .catch(() => noteSaveFailed());
+      <DeletePictureButton
+        id={picture.id}
+        onDeleted={(works) => {
+          edit.note(works);
+          edit.close();
         }}
-      >
-        Delete
-      </button>
+      />
       <button
         type="button"
         className="rounded-full border border-[#d7d7d7] px-3 py-2 text-sm font-bold"
@@ -492,9 +383,7 @@ export function AlbumSideMenu({ shared = false }: { shared?: boolean }) {
       >
         Fit to the painting
       </button>
-      <p className="text-sm" style={{ color: "#5c534c" }}>
-        Drag the picture to crop it. Fit to the painting uses the file’s real width and height.
-      </p>
+      <MenuHint>Drag the picture to crop it. Fit to the painting uses the file’s real width and height.</MenuHint>
     </div>
   );
 }
@@ -555,9 +444,7 @@ export function AlbumArrange() {
           Newest
         </button>
       </div>
-      <p className="text-sm" style={{ color: "#5c534c" }}>
-        Each picture has a number. Change it to move that picture.
-      </p>
+      <MenuHint>Each picture has a number. Change it to move that picture.</MenuHint>
     </div>
   );
 }

@@ -6,12 +6,12 @@ const bucket = "artwork";
 export const storageLimitBytes = 1_000_000_000;
 
 /** A new file name every time, so a replaced picture is not kept by the browser cache. */
-export function picturePath(id: string, type: string) {
+function picturePath(id: string, type: string) {
   const extension = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
   return `${id}-${Date.now().toString(36)}.${extension}`;
 }
 
-export function storagePathFromUrl(url: string) {
+function storagePathFromUrl(url: string) {
   const marker = `/storage/v1/object/public/${bucket}/`;
   const at = url.indexOf(marker);
   if (at < 0) return null;

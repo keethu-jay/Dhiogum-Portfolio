@@ -8,7 +8,7 @@ export type SiteImage = {
   crop: { x: number; y: number; zoom: number } | null;
 };
 
-export const defaultSiteImages: SiteImage[] = [
+const defaultSiteImages: SiteImage[] = [
   { key: "header-vases", imageUrl: "/header-vases.png", alt: "", crop: null },
   { key: "about-portrait", imageUrl: "/about-portrait.jpg", alt: "Dhiogo Machado", crop: null },
 ];

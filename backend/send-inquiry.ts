@@ -26,7 +26,7 @@ export type ResendLike = {
   };
 };
 
-export function mailLooksSent(result: { data?: { id?: string } | null; error?: { message?: string } | null }) {
+function mailLooksSent(result: { data?: { id?: string } | null; error?: { message?: string } | null }) {
   return !result.error && typeof result.data?.id === "string" && result.data.id.length > 0;
 }
 
@@ -98,15 +98,14 @@ export async function sendInquiryEmail(
 
     if (!mailLooksSent(result)) {
       const error = result.error?.message || "The email was not accepted.";
-      console.log("inquiry email failed", error);
+      console.error("inquiry email failed", error);
       return { ok: false, error, id: "" };
     }
 
-    console.log("inquiry email", { id: result.data?.id });
     return { ok: true, error: "", id: result.data?.id ?? "" };
   } catch (error) {
     const message = error instanceof Error ? error.message : "The email could not be sent.";
-    console.log("inquiry email failed", message.replace(/re_[A-Za-z0-9]+/g, "key"));
+    console.error("inquiry email failed", message.replace(/re_[A-Za-z0-9]+/g, "key"));
     return { ok: false, error: "The email could not be sent.", id: "" };
   }
 }

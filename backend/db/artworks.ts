@@ -27,7 +27,7 @@ function cropOf(row: ArtworkRow): PictureCrop | undefined {
   return { x: row.crop_x, y: row.crop_y, zoom: row.crop_zoom };
 }
 
-export function workFromRow(row: ArtworkRow): CatalogWork {
+function workFromRow(row: ArtworkRow): CatalogWork {
   return {
     id: row.id,
     src: row.image_url,
@@ -44,7 +44,7 @@ export function workFromRow(row: ArtworkRow): CatalogWork {
   };
 }
 
-export function rowFromWork(work: CatalogWork, index: number): ArtworkRow {
+function rowFromWork(work: CatalogWork, index: number): ArtworkRow {
   return {
     id: work.id,
     title: work.title,

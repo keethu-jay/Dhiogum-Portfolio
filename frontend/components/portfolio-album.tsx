@@ -6,9 +6,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { MasonryPhotoAlbum, type Photo } from "react-photo-album";
 import "react-photo-album/masonry.css";
-import { artworkAlt, artworkFacts, portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
+import { artworkAlt, artworkFacts, moveItem, portfolioOrder, type CatalogWork, type PictureCrop } from "@/backend/artwork";
 import { LiveText } from "@/frontend/components/inline-text";
-import { shrinkPicture } from "@/frontend/components/shrink-picture";
+import { deletePicture, fetchWorks, patchArtwork, uploadPicture } from "@/frontend/components/artwork-requests";
 import { cssPaint } from "@/frontend/components/palette";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { useAlbumEdit } from "@/frontend/editor/album-edit";
@@ -176,12 +176,9 @@ export function PortfolioAlbum({
     }
 
     let cancel = false;
-    fetch("/api/artwork")
-      .then((response) => response.json())
-      .then((body: { works?: CatalogWork[] }) => {
-        if (!cancel && Array.isArray(body.works)) {
-          setList(body.works);
-        }
+    fetchWorks()
+      .then((found) => {
+        if (!cancel && found) setList(found);
       })
       .catch(() => {
         if (!cancel) {
@@ -205,19 +202,13 @@ export function PortfolioAlbum({
 
     for (const file of files) {
       try {
-        const shrunk = await shrinkPicture(file);
-        const body = new FormData();
-        body.set("file", shrunk.file);
-        body.set("width", String(shrunk.width));
-        body.set("height", String(shrunk.height));
-        const response = await fetch("/api/artwork", { method: "POST", body });
-        const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
-        if (!response.ok || !payload?.works) {
-          setError(payload?.error ?? "That picture could not be added.");
+        const saved = await uploadPicture(file);
+        if (!saved.works) {
+          setError(saved.error ?? "That picture could not be added.");
           noteSaveFailed();
           break;
         }
-        next = payload.works;
+        next = saved.works;
         setList(next);
       } catch {
         setError("That picture could not be added.");
@@ -239,21 +230,16 @@ export function PortfolioAlbum({
 
     setPending(true);
     setError("");
-    const response = await fetch("/api/artwork", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
+    const saved = await deletePicture(id);
     setPending(false);
 
-    if (!response.ok || !payload?.works) {
-      setError(payload?.error ?? "That picture could not be removed.");
+    if (!saved.works) {
+      setError(saved.error ?? "That picture could not be removed.");
       noteSaveFailed();
       return;
     }
 
-    setList(payload.works);
+    setList(saved.works);
   }
 
   function saveWords(id: string, patch: { title?: string; year?: string; medium?: string }) {
@@ -264,13 +250,7 @@ export function PortfolioAlbum({
     if (!work) return;
     if (wordTimer.current) window.clearTimeout(wordTimer.current);
     wordTimer.current = window.setTimeout(() => {
-      void fetch("/api/artwork", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, title: work.title, year: work.year, medium: work.medium }),
-      }).then((response) => {
-        if (!response.ok) noteSaveFailed();
-      }).catch(() => noteSaveFailed());
+      patchArtwork({ id, title: work.title, year: work.year, medium: work.medium });
     }, 400);
   }
 
@@ -279,11 +259,7 @@ export function PortfolioAlbum({
     const from = ordered.findIndex((item) => item.id === id);
     const to = ordered.findIndex((item) => item.id === ontoId);
     if (from < 0 || to < 0 || from === to) return;
-    const next = ordered.slice();
-    const [item] = next.splice(from, 1);
-    if (!item) return;
-    next.splice(to, 0, item);
-    edit?.reorder(next);
+    edit?.reorder(moveItem(ordered, from, to));
   }
 
   function place(id: string, position: number) {
@@ -291,11 +267,7 @@ export function PortfolioAlbum({
     const from = ordered.findIndex((item) => item.id === id);
     const to = Math.min(ordered.length - 1, Math.max(0, position - 1));
     if (from < 0 || from === to) return;
-    const next = ordered.slice();
-    const [item] = next.splice(from, 1);
-    if (!item) return;
-    next.splice(to, 0, item);
-    edit?.reorder(next);
+    edit?.reorder(moveItem(ordered, from, to));
   }
 
   const photos = toPhotos(pictures, editing);

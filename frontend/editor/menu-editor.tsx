@@ -4,9 +4,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { MenuItem } from "@/backend/menu";
+import { isSitePath } from "@/backend/pages";
 import { editHref } from "@/frontend/editor/edit-href";
 
-const builtInPaths = new Set(["/", "/about", "/inquiries", "/portfolio", "/portfolio/thesis"]);
 const chip = "rounded-full border border-[#d7d7d7] bg-[#f6f6f6] px-3 py-1 disabled:opacity-40";
 
 /** Page list inside the Pages popup: order, show or hide, add, and remove. */
@@ -158,7 +158,7 @@ export function MenuEditor({
                 >
                   ↓
                 </button>
-                {builtInPaths.has(item.path) ? null : (
+                {isSitePath(item.path) ? null : (
                   <button type="button" className="editor-danger rounded-full px-3 py-1 disabled:opacity-40" disabled={pending} onClick={() => void remove(item.path)} aria-label={`Remove ${item.label}`}>
                     ✕
                   </button>

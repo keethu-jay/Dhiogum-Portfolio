@@ -61,7 +61,7 @@ function walk(node: Node): string {
   return html;
 }
 
-export function htmlFromEditable(root: HTMLElement) {
+function htmlFromEditable(root: HTMLElement) {
   return sanitizeInline([...root.childNodes].map(walk).join(""));
 }
 

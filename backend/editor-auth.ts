@@ -36,7 +36,7 @@ function signingKey() {
   return process.env.SUPABASE_SECRET_KEY?.trim() ?? "";
 }
 
-export function hashPassword(password: string) {
+function hashPassword(password: string) {
   const salt = randomBytes(16);
   const hash = scryptSync(password, salt, 32);
   return `scrypt:${salt.toString("hex")}:${hash.toString("hex")}`;
@@ -68,7 +68,7 @@ export function sessionValue(tokenVersion: number) {
   return `${body}.${sign(body)}`;
 }
 
-export function sessionVersion(token: string | undefined) {
+function sessionVersion(token: string | undefined) {
   if (!token || !signingKey()) {
     return null;
   }

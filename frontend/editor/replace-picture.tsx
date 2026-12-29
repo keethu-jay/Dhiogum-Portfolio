@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { CatalogWork } from "@/backend/artwork";
-import { shrinkPicture } from "@/frontend/components/shrink-picture";
+import { uploadPicture } from "@/frontend/components/artwork-requests";
 import { useSiteCopy } from "@/frontend/components/site-copy";
 import { noteSaveFailed } from "@/frontend/editor/save-failed";
 
@@ -17,21 +17,14 @@ export function ReplacePicture({ id, onReplaced }: { id: string; onReplaced: (wo
     setPending(true);
     setError("");
     try {
-      const shrunk = await shrinkPicture(file);
-      const body = new FormData();
-      body.set("file", shrunk.file);
-      body.set("width", String(shrunk.width));
-      body.set("height", String(shrunk.height));
-      body.set("replaceId", id);
-      const response = await fetch("/api/artwork", { method: "POST", body });
-      const payload = (await response.json().catch(() => null)) as { works?: CatalogWork[]; error?: string } | null;
-      if (!response.ok || !payload?.works) {
+      const saved = await uploadPicture(file, { replaceId: id });
+      if (!saved.works) {
         setRetry(file);
-        setError(payload?.error ?? "The picture could not be stored. It is still here so you can try again.");
+        setError(saved.error ?? "The picture could not be stored. It is still here so you can try again.");
         noteSaveFailed();
       } else {
         setRetry(null);
-        onReplaced(payload.works);
+        onReplaced(saved.works);
       }
     } catch {
       setRetry(file);

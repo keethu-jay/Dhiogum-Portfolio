@@ -4,10 +4,8 @@ import { picturesFromRead } from "@/backend/pictures-from-read.mjs";
 
 /**
  * The live picture list. Each picture is one row in artworks.
- * The table is filled once by backend/migrate-tables.mjs. An empty table stays empty.
+ * The table is filled once by scripts/migrate-tables.mjs. An empty table stays empty.
  */
-
-export { picturesFromRead };
 
 export async function loadCatalog(): Promise<CatalogWork[]> {
   return picturesFromRead(await readArtworkRows()) as CatalogWork[];

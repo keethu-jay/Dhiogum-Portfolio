@@ -34,7 +34,7 @@ export async function readViewerLog(): Promise<ViewerLog> {
   return log;
 }
 
-export async function readViewerCount() {
+async function readViewerCount() {
   return (await readViewerLog()).count;
 }
 
